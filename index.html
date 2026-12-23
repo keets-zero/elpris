@@ -46,7 +46,7 @@
   #placeInfo button{margin:6px 8px 0 0}
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .actions #share{background:var(--text);border-color:var(--text);color:var(--bg)}
-  .hero{min-height:314px;padding-top:22px}
+  .hero{min-height:372px;padding-top:22px}
   #period{color:var(--muted);font-size:.95rem}
   #price{font-size:clamp(4rem,19vw,6.5rem);line-height:1.1;font-variant-numeric:lining-nums tabular-nums}
   #price small{font-size:.24em;color:var(--muted);font-family:"Segoe UI",sans-serif}
@@ -84,6 +84,13 @@
   .actions button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
   #help h3{font-size:1.05rem;margin:18px 0 2px}
   #help p{margin:0}
+  #live{display:flex;align-items:center;gap:8px;margin-top:8px;font-variant-numeric:tabular-nums}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--high);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
+  #trend{min-height:1.6em}
+  #price.changed{animation:flash 1.6s ease}
+  @keyframes flash{20%{opacity:.15;transform:translateY(6px)}}
+  .hero .progress{height:6px;border-radius:3px}
   .tile{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding:10px 0;border-bottom:1px dotted var(--line)}
   .tile b{font-size:1.15rem;margin-left:auto}
   .tile span{flex-basis:100%}
@@ -95,7 +102,7 @@
   #error{color:var(--high);font-weight:600}
   #refresh,#install{cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 16px}
   .hero.low,.hero.mid,.hero.high{color:var(--text)}
-  @media (max-width:600px){.hero{min-height:325px}.zones{gap:4px 14px;font-size:.93rem}}
+  @media (max-width:600px){.hero{min-height:385px}.zones{gap:4px 14px;font-size:.93rem}}
 </style>
 </head>
 <body>
@@ -114,8 +121,10 @@
 
   <section class="hero" id="hero">
     <div id="period">Hämtar priser…</div>
+    <div id="live"><span class="dot" aria-hidden="true"></span><b>Live</b> <span id="clockNow"></span></div>
     <div id="price">–</div>
     <div id="level"></div>
+    <div id="trend"></div>
     <div class="progress" aria-hidden="true"><div id="bar"></div></div>
     <div id="next"></div>
     <div class="stats" id="stats"></div>
@@ -190,7 +199,7 @@
     <summary>Så fungerar sidan</summary>
 
     <h3>Priset högst upp</h3>
-    <p>Det är börspriset på el, så kallat spotpris, för just den här kvarten. Moms, skatt, elnät och elbolagets påslag ingår inte, om du inte har kryssat i att räkna med dem. ”Billigt”, ”normalt” och ”dyrt” jämför med resten av samma dag.</p>
+    <p>Den blinkande pricken och klockan visar att sidan är igång. Priset byts en gång i kvarten, eftersom det är så det sätts. Det är börspriset på el, så kallat spotpris, för just den här kvarten. Moms, skatt, elnät och elbolagets påslag ingår inte, om du inte har kryssat i att räkna med dem. ”Billigt”, ”normalt” och ”dyrt” jämför med resten av samma dag.</p>
 
     <h3>Var du bor</h3>
     <p>Sverige har fyra elområden med olika pris. Skriv din kommun så väljs rätt område. Ligger kommunen nära en gräns får du välja själv. Ditt område står på elfakturan.</p>
@@ -433,7 +442,9 @@ function cheapest(hours) {
   return best;
 }
 
+let lastShown = null;
 function renderNow() {
+  $('clockNow').textContent = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(Date.now());
   const slot = currentSlot();
   if (!slot) {
     $('price').textContent = '–';
@@ -450,6 +461,16 @@ function renderNow() {
   $('hero').className = 'hero ' + cls;
   $('bar').style.width = `${Math.min(100, (Date.now() - slot.start) / (slot.end - slot.start) * 100)}%`;
   $('level').textContent = text;
+  const previous = data.today.find(p => p.end === slot.start);
+  const change = previous ? shown(slot.sek) - shown(previous.sek) : 0;
+  $('trend').textContent = !previous ? '' : Math.abs(change) < 0.005 ? 'Samma pris som förra kvarten'
+    : `${change > 0 ? '▲ Upp' : '▼ Ner'} ${kr(Math.abs(change))} kr sedan förra kvarten`;
+  if (lastShown !== null && lastShown !== slot.start) { // nytt pris: låt siffran blinka till
+    $('price').classList.remove('changed');
+    void $('price').offsetWidth;
+    $('price').classList.add('changed');
+  }
+  lastShown = slot.start;
   const next = [...data.today, ...data.tomorrow].find(p => p.start >= slot.end);
   const left = Math.max(0, Math.round((slot.end - Date.now()) / 1000));
   $('next').textContent = next
