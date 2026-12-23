@@ -81,6 +81,8 @@
   #home .fields label{align-self:end}
   #homeResult .big{font-size:1.9rem;font-weight:600;margin:14px 0 0}
   .actions button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+  #help h3{font-size:1.05rem;margin:18px 0 2px}
+  #help p{margin:0}
   .tile{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding:10px 0;border-bottom:1px dotted var(--line)}
   .tile b{font-size:1.15rem;margin-left:auto}
   .tile span{flex-basis:100%}
@@ -105,6 +107,7 @@
     <datalist id="places"></datalist>
     <p id="placeInfo" role="status"></p>
   </section>
+  <p class="muted"><a href="#help" id="helpLink">Hur fungerar sidan?</a></p>
   <div class="zones" id="zones" role="group" aria-label="Välj elområde"></div>
   <p id="error" role="alert" hidden></p>
 
@@ -169,6 +172,37 @@
     </div>
     <p class="muted" id="shareStatus" role="status"></p>
   </section>
+
+  <details id="help">
+    <summary>Så fungerar sidan</summary>
+
+    <h3>Priset högst upp</h3>
+    <p>Det är börspriset på el, så kallat spotpris, för just den här kvarten. Moms, skatt, elnät och elbolagets påslag ingår inte, om du inte har kryssat i att räkna med dem. ”Billigt”, ”normalt” och ”dyrt” jämför med resten av samma dag.</p>
+
+    <h3>Var du bor</h3>
+    <p>Sverige har fyra elområden med olika pris. Skriv din kommun så väljs rätt område. Ligger kommunen nära en gräns får du välja själv. Ditt område står på elfakturan.</p>
+
+    <h3>Vad kostar det?</h3>
+    <p>Här får du ett ungefärligt pris i kronor för tvätt, disk, dusch och annat. Avgifter, skatt och moms är med. Förbrukningen är typiska värden, så din maskin kan dra mer eller mindre.</p>
+
+    <h3>Bäst att vänta till</h3>
+    <p>Den billigaste stunden framöver, räknad på spotpriset. Den kan hamna mitt i natten. Kör inte tvätt, tork eller disk när du sover.</p>
+
+    <h3>Mitt hem</h3>
+    <p>En grov uppskattning av vad elen kostar i månaden, räknad på de senaste 30 dagarnas priser. Din faktura kan bli både högre och lägre.</p>
+
+    <h3>Dela</h3>
+    <p>Skriv gärna en egen rad och skicka priset via sms, e-post eller en annan app.</p>
+
+    <h3>Visa mer</h3>
+    <p>Kurvor för i dag och i morgon, priset timme för timme, dina egna avgifter och aviseringar. Aviseringarna fungerar bara medan sidan är öppen.</p>
+
+    <h3>När uppdateras priserna?</h3>
+    <p>Visningen byter pris av sig själv varje kvart. Morgondagens priser kommer tidigast runt kl. 13. Knappen ”Uppdatera priserna” hämtar dem på nytt.</p>
+
+    <h3>Dina uppgifter</h3>
+    <p>Det finns inget konto. Det du fyller i sparas bara i din egen webbläsare. Priserna hämtas från Elpriset just nu.se, och som på alla webbplatser ser de som levererar sidan och priserna din IP-adress.</p>
+  </details>
 
   <p class="toggle"><button type="button" id="more" aria-expanded="false" aria-controls="advanced">Visa mer: kurvor, avgifter och aviseringar</button></p>
   <div id="advanced" hidden>
@@ -798,6 +832,8 @@ for (const id of ['year', 'contract', 'monthly', 'offer']) {
 }
 for (const id of ['markup', 'grid', 'tax']) $(id).addEventListener('input', renderHome);
 $('home').ontoggle = renderHome;
+
+$('helpLink').onclick = () => { $('help').open = true; };
 
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
 // hämtar om allt, inte bara det som saknas
