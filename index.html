@@ -6,6 +6,11 @@
 <title>Elpriset nu – spotpris per kvart i Sverige</title>
 <meta name="description" content="Se elpriset just nu i SE1–SE4, dagens och morgondagens kvartspriser och när elen är billigast. Uppdateras automatiskt.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%234b4fd9'/></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Elpriset">
+<meta name="theme-color" content="#f7f3ea" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#191713" media="(prefers-color-scheme:dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Elpriset just nu">
 <meta property="og:description" content="Se priset i din kommun och när elen är billigast.">
@@ -72,6 +77,7 @@
   .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
   footer{border-top:1px solid var(--line);padding-top:8px}
   #error{color:var(--high);font-weight:600}
+  #refresh,#install{cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 16px}
   .hero.low,.hero.mid,.hero.high{color:var(--text)}
   @media (max-width:600px){.hero{min-height:325px}.zones{gap:4px 14px;font-size:.93rem}}
 </style>
@@ -156,6 +162,15 @@
     <p class="muted">Skriv in värdena utan moms, från din egen faktura. 25 % moms läggs på. Energiskatten är förifylld med 2026 års normalnivå (36 öre) och kan vara lägre i vissa norra kommuner. Fasta månadsavgifter ingår inte.</p>
   </details>
 
+  <section>
+    <p><button type="button" id="refresh">Uppdatera priserna</button></p>
+    <div id="app">
+      <h2>Ha den som app</h2>
+      <p class="muted" id="installHelp">Android: öppna webbläsarens meny och välj ”Lägg till på startskärmen”. iPhone: tryck på dela-knappen i Safari och välj ”Lägg till på hemskärmen”.</p>
+      <p><button type="button" id="install" hidden>Lägg till på startskärmen</button></p>
+    </div>
+  </section>
+
   <footer class="muted">
     <p id="updated"></p>
     <p>Spotpriser för den aktuella kvarten, fastställda dagen innan. Morgondagens priser publiceras tidigast runt kl. 13.<br>
@@ -212,6 +227,7 @@ const tomorrowDue = () => Number(clock(Date.now()).slice(0, 2)) >= 13;
 async function load() {
   const id = ++request, z = zone, today = dayKey(new Date());
   const have = data.day === today ? data : { today: [], tomorrow: [] };
+  const before = JSON.stringify([data.today, data.tomorrow]);
   lastAttempt = Date.now();
   try {
     const [a, b] = await Promise.all([
@@ -219,7 +235,7 @@ async function load() {
       have.tomorrow.length || !tomorrowDue() ? have.tomorrow : fetchDay(tomorrowKey(today), z)
     ]);
     if (id !== request) return; // ett nyare val har gjorts
-    const changed = a !== have.today || b.length !== have.tomorrow.length;
+    const changed = before !== JSON.stringify([a, b]);
     data = { today: a, tomorrow: b, day: today };
     $('error').hidden = true;
     if (!changed) return;
@@ -568,7 +584,31 @@ $('alerts').onchange = async () => {
 };
 
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+// hämtar om allt, inte bara det som saknas
+function refresh() {
+  data.day = '';
+  return load().then(render);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); refresh(); } });
+$('refresh').onclick = async () => {
+  $('refresh').textContent = 'Hämtar…';
+  await refresh();
+  $('refresh').textContent = $('error').hidden ? 'Uppdaterat ' + clock(Date.now()) : 'Uppdatera priserna';
+};
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('app').hidden = true;
+let installPrompt = null;
+addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  $('install').hidden = false;
+});
+$('install').onclick = async () => {
+  await installPrompt.prompt();
+  $('install').hidden = true;
+};
+addEventListener('appinstalled', () => { $('app').hidden = true; });
 load();
 setInterval(tick, 1000);
 </script>
