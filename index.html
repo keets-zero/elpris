@@ -77,6 +77,10 @@
   details.own summary{font-size:1rem}
   .toggle{border-top:1px solid var(--line);padding-top:22px}
   #more{width:100%;cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 16px;font-weight:600}
+  select.text{width:100%}
+  #home .fields label{align-self:end}
+  #homeResult .big{font-size:1.9rem;font-weight:600;margin:14px 0 0}
+  .actions button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
   .tile{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding:10px 0;border-bottom:1px dotted var(--line)}
   .tile b{font-size:1.15rem;margin-left:auto}
   .tile span{flex-basis:100%}
@@ -134,6 +138,23 @@
     <p class="muted">Den billigaste sammanhängande stunden framöver.</p>
     <div class="tiles" id="cheap"></div>
   </section>
+
+  <details id="home">
+    <summary>Mitt hem: vad blir det i månaden?</summary>
+    <p class="muted">Det du fyller i sparas bara i din egen webbläsare.</p>
+    <div id="homes" class="actions" role="group" aria-label="Typ av bostad"></div>
+    <div class="fields">
+      <label>El per år (kWh, står på fakturan)<input class="text" id="year" type="number" min="0" step="100"></label>
+      <label>Mitt avtal<select class="text" id="contract">
+        <option value="hour">Timpris eller kvartspris</option>
+        <option value="month">Rörligt månadspris</option>
+        <option value="fixed">Fast pris</option>
+      </select></label>
+      <label>Fasta avgifter (kr i månaden, valfritt)<input class="text" id="monthly" type="number" min="0" step="10"></label>
+      <label>Fast pris att jämföra med (öre/kWh med moms, valfritt)<input class="text" id="offer" type="number" min="0" step="1"></label>
+    </div>
+    <div id="homeResult" aria-live="polite"></div>
+  </details>
 
   <section>
     <h2>Dela priset</h2>
@@ -535,12 +556,61 @@ function renderCost() {
   $('cost').innerHTML = html;
 }
 
+// snittet av spotpriset de senaste 30 dagarna, hämtas en gång per dag och område
+let monthAverage = null, monthJob = null;
+async function fetchMonthAverage() {
+  const z = zone, today = dayKey(new Date()), key = `avg.${z}`;
+  const saved = store.get(key, '').split('|');
+  if (saved[0] === today) return Number(saved[1]);
+  const days = [...Array(30)].map((_, i) => {
+    const d = new Date(today + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() - i);
+    return d.toISOString().slice(0, 10);
+  });
+  const means = (await Promise.all(days.map(day => fetchDay(day, z)))).filter(list => list.length).map(average);
+  if (!means.length) throw new Error('inga priser');
+  const mean = means.reduce((a, b) => a + b, 0) / means.length;
+  store.set(key, `${today}|${mean}`);
+  return mean;
+}
+
+async function renderHome() {
+  if (!$('home').open) return;
+  const z = zone, box = $('homeResult');
+  const year = parseFloat($('year').value);
+  for (const b of $('homes').children) b.setAttribute('aria-pressed', Number(b.dataset.kwh) === year);
+  if (!(year > 0)) { box.textContent = 'Välj typ av bostad eller skriv hur mycket el du använder per år.'; return; }
+  if (monthAverage?.zone !== z) {
+    box.textContent = 'Räknar på de senaste 30 dagarna…';
+    if (monthJob?.zone !== z) monthJob = { zone: z, promise: fetchMonthAverage() };
+    try { monthAverage = { zone: z, sek: await monthJob.promise }; }
+    catch { monthJob = null; box.textContent = 'Kunde inte hämta tidigare priser. Försök igen om en stund.'; return; }
+    if (z !== zone) return;
+  }
+  const value = id => parseFloat($(id).value) || 0;
+  const kwh = year / 12, fees = value('monthly'), net = value('grid') + value('tax');
+  const variable = kwh * total(monthAverage.sek) + fees;
+  const whole = v => Math.round(v).toLocaleString('sv-SE');
+  let html = `<p class="big">ungefär ${whole(variable)} kr</p><p class="muted">i månaden med rörligt pris, räknat på snittet de senaste 30 dagarna i ${z} och ${whole(kwh)} kWh. Vintermånader blir oftast dyrare än snittet för året.</p>`;
+  const offer = value('offer');
+  if (offer > 0) {
+    const fixed = kwh * (offer + net * 1.25) / 100 + fees;
+    const diff = fixed - variable;
+    html += `<p><b>Med fast pris: ${whole(fixed)} kr i månaden</b>, ${whole(Math.abs(diff))} kr ${diff > 0 ? 'mer' : 'mindre'} än rörligt de senaste 30 dagarna.</p><p class="muted">Det säger inget säkert om framtiden. Kolla bindningstid och avgift för att bryta avtalet.</p>`;
+  }
+  html += $('contract').value === 'hour'
+    ? '<p>Du har tim- eller kvartspris, så du kan spara på att flytta tvätt, disk och laddning till billiga tider.</p>'
+    : '<p>Med ditt avtal sparar du inget på att byta tid för tvätten. Att använda mindre el sparar däremot alltid.</p>';
+  box.innerHTML = html;
+}
+
 function render() {
   for (const b of $('zones').children) b.setAttribute('aria-pressed', b.dataset.zone === zone);
   shownSlot = currentSlot()?.start ?? null;
   renderNow();
   renderHours();
   renderCost();
+  if (monthAverage?.zone !== zone) renderHome();
   renderShare();
   checkAlert();
 
@@ -713,6 +783,21 @@ $('more').onclick = () => {
   showMore(open);
 };
 showMore(store.get('more') === '1');
+
+for (const [name, kwh] of [['Lägenhet', 2500], ['Radhus', 8000], ['Villa', 16000]]) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.kwh = kwh;
+  b.textContent = `${name} (ca ${kwh.toLocaleString('sv-SE')} kWh)`;
+  b.onclick = () => { $('year').value = kwh; store.set('home.year', kwh); renderHome(); };
+  $('homes').append(b);
+}
+for (const id of ['year', 'contract', 'monthly', 'offer']) {
+  $(id).value = store.get('home.' + id, id === 'contract' ? 'hour' : '');
+  $(id).addEventListener('input', () => { store.set('home.' + id, $(id).value); renderHome(); });
+}
+for (const id of ['markup', 'grid', 'tax']) $(id).addEventListener('input', renderHome);
+$('home').ontoggle = renderHome;
 
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
 // hämtar om allt, inte bara det som saknas
