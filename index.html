@@ -92,7 +92,7 @@
   @keyframes flash{20%{opacity:.15;transform:translateY(6px)}}
   .hero .progress{height:6px;border-radius:3px}
   #parts{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  #parts{min-height:366px}
+  #parts{min-height:457px}
   #parts th,#parts td{text-align:right;padding:7px 0 7px 8px;border-bottom:1px dotted var(--line);font-weight:600}
   #parts th:first-child,#parts td:first-child{text-align:left;padding-left:0;font-weight:400}
   #parts small{display:block;color:var(--muted);font-weight:400}
@@ -172,7 +172,7 @@
 
   <section>
     <h2>När är det billigt och dyrt?</h2>
-    <p class="muted">Snittpris för olika delar av dygnet, i kr/kWh.</p>
+    <p class="muted">Priset ändras var 15:e minut, så det varierar inom varje period. Här ser du lägsta till högsta pris i kr/kWh. ”Billigast” betyder den period som i snitt är billigast den dagen, inte att varje kvart är billig.</p>
     <table id="parts"></table>
     <p id="swing"></p>
     <p class="muted"><b>Så brukar det svänga:</b> morgon och tidig kväll är ofta dyrast, när många lagar mat och använder el samtidigt. Natten är ofta billigare. Blåsiga dagar och helger brukar ge lägre pris, kalla och vindstilla vinterdagar högre. Det stämmer inte varje dag, så titta på siffrorna ovan.</p>
@@ -225,7 +225,7 @@
     <p>Den billigaste stunden framöver, räknad på spotpriset. Den kan hamna mitt i natten. Kör inte tvätt, tork eller disk när du sover.</p>
 
     <h3>När är det billigt och dyrt?</h3>
-    <p>Visar snittpriset för natt, morgon, dag och kväll, så att du ser hur priset svänger över dygnet.</p>
+    <p>Visar lägsta, högsta och snittpriset för natt, morgon, dag och kväll. Priset är inte fast under en period, det byts var 15:e minut.</p>
 
     <h3>Mitt hem</h3>
     <p>En grov uppskattning av vad elen kostar i månaden, räknad på de senaste 30 dagarnas priser. Din faktura kan bli både högre och lägre.</p>
@@ -711,23 +711,26 @@ async function renderHome() {
 }
 
 const PARTS = [['Natt', 0, 6], ['Morgon', 6, 10], ['Dag', 10, 17], ['Kväll', 17, 22], ['Sen kväll', 22, 24]];
-const partMeans = list => PARTS.map(([, from, to]) => {
+const partStats = list => PARTS.map(([, from, to]) => {
   const inside = list.filter(p => { const h = Number(clock(p.start).slice(0, 2)); return h >= from && h < to; });
-  return inside.length ? average(inside) : null;
+  if (!inside.length) return null;
+  const prices = inside.map(p => p.sek);
+  return { mean: average(inside), low: Math.min(...prices), high: Math.max(...prices) };
 });
 
 function renderParts() {
   if (!data.today.length) { $('parts').innerHTML = ''; $('swing').textContent = ''; return; }
-  const days = [['I dag', partMeans(data.today)]];
-  if (data.tomorrow.length) days.push(['I morgon', partMeans(data.tomorrow)]);
-  const cell = (means, i) => {
-    if (means[i] === null) return '<td>–</td>';
-    const known = means.filter(v => v !== null);
-    const low = means[i] === Math.min(...known), high = means[i] === Math.max(...known);
-    return `<td class="${low ? 'low' : high ? 'high' : ''}">${kr(shown(means[i]))}${low ? '<small>billigast</small>' : high ? '<small>dyrast</small>' : ''}</td>`;
+  const days = [['I dag', partStats(data.today)]];
+  if (data.tomorrow.length) days.push(['I morgon', partStats(data.tomorrow)]);
+  const cell = (stats, i) => {
+    const part = stats[i];
+    if (!part) return '<td>–</td>';
+    const means = stats.filter(Boolean).map(p => p.mean);
+    const low = part.mean === Math.min(...means), high = part.mean === Math.max(...means);
+    return `<td class="${low ? 'low' : high ? 'high' : ''}">${kr(shown(part.low))}–${kr(shown(part.high))}<small>snitt ${kr(shown(part.mean))}</small>${low ? '<small>billigast</small>' : high ? '<small>dyrast</small>' : ''}</td>`;
   };
   $('parts').innerHTML = `<tr><th>Tid</th>${days.map(d => `<th>${d[0]}</th>`).join('')}</tr>` +
-    PARTS.map(([name, from, to], i) => `<tr><td>${name}<small>${String(from).padStart(2, '0')}–${String(to).padStart(2, '0')}</small></td>${days.map(d => cell(d[1], i)).join('')}</tr>`).join('');
+    PARTS.map(([name, from, to], i) => `<tr><td>${name}<small>kl. ${String(from).padStart(2, '0')}–${String(to).padStart(2, '0')}</small></td>${days.map(d => cell(d[1], i)).join('')}</tr>`).join('');
   const prices = data.today.map(p => shown(p.sek)), min = Math.min(...prices), max = Math.max(...prices);
   $('swing').textContent = `I dag skiljer det ${kr(max - min)} kr per kWh mellan billigaste och dyraste kvarten.` +
     (min > 0 && max / min >= 1.5 ? ` Som dyrast kostar elen ${(max / min).toLocaleString('sv-SE', { maximumFractionDigits: 1 })} gånger så mycket som billigast.` : '');
