@@ -6,6 +6,7 @@
 <title>Elpriset nu – spotpris per kvart i Sverige</title>
 <meta name="description" content="Se elpriset just nu i SE1–SE4, dagens och morgondagens kvartspriser och när elen är billigast. Uppdateras automatiskt.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%234b4fd9'/></svg>">
+<link rel="preconnect" href="https://www.elprisetjustnu.se" crossorigin>
 <style>
   :root{--bg:#eef2fb;--card:#fff;--text:#172033;--muted:#546079;--line:#e2e7f2;--low:#1f9d6b;--mid:#d18b12;--high:#e0524a;--accent:#4b4fd9;--shadow:0 10px 30px -12px rgba(40,50,100,.22);color-scheme:light dark}
   @media (prefers-color-scheme:dark){:root{--bg:#0d1120;--card:#171d31;--text:#edf1fb;--muted:#a7b2cc;--line:#2a3350;--low:#45cf94;--mid:#f2bb4d;--high:#ff7d74;--accent:#9da2ff;--shadow:0 12px 32px -14px rgba(0,0,0,.7)}}
@@ -50,6 +51,11 @@
   a{color:var(--accent)}
   footer{text-align:center}
   #error{color:var(--high);font-weight:600}
+  /* plats reserveras, så att sidan inte hoppar när priserna kommer */
+  .hero{min-height:361px}
+  #cheap{min-height:109px}
+  #chartToday{min-height:220px}
+  @media (max-width:600px){#cheap{min-height:351px}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -139,9 +145,11 @@ async function load() {
   try {
     const [a, b] = await Promise.all([fetchDay(today, z), fetchDay(tomorrowKey(today), z)]);
     if (id !== request) return; // ett nyare val har gjorts
+    const changed = JSON.stringify([a, b, today]) !== JSON.stringify([data.today, data.tomorrow, data.day]);
     data = { today: a, tomorrow: b, day: today };
     fetchedAt = Date.now();
     $('error').hidden = true;
+    if (!changed) { $('updated').textContent = `Senast hämtat ${clock(fetchedAt)}.`; return; }
   } catch (e) {
     if (id !== request) return;
     $('error').textContent = 'Kunde inte hämta nya priser. Försöker igen om en minut.';
@@ -255,6 +263,7 @@ function render() {
 
 // varje sekund: nedräkning, kvartsbyte och ny hämtning vid behov
 function tick() {
+  if (document.hidden) return;
   if (data.day && data.day !== dayKey(new Date())) { // nytt dygn
     data = data.day && dayKey(new Date()) === tomorrowKey(data.day)
       ? { today: data.tomorrow, tomorrow: [], day: dayKey(new Date()) }
@@ -264,7 +273,7 @@ function tick() {
     return;
   }
   const failed = !$('error').hidden || !data.today.length;
-  if (Date.now() - lastAttempt > (failed ? 60e3 : 10 * 60e3)) load();
+  if (Date.now() - lastAttempt > (failed ? 20e3 : 60e3)) load();
   if ((currentSlot()?.start ?? null) !== shownSlot) render();
   else renderNow();
 }
@@ -295,7 +304,8 @@ for (const [chartId, readId] of [['chartToday', 'readToday'], ['chartTomorrow', 
   $(chartId).addEventListener('pointerover', read);
   $(chartId).addEventListener('pointerdown', read);
 }
-addEventListener('resize', render);
+let width = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 load();
 setInterval(tick, 1000);
