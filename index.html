@@ -127,6 +127,10 @@
     <div id="tasks" role="group" aria-label="Vad ska du göra?"></div>
     <p><label><input type="checkbox" id="awake" checked> Föreslå bara tider mellan 07 och 22</label></p>
     <p id="flowRow" hidden><label>Ditt duschmunstycke<select class="text" id="flow"><option value="12">Vanligt, cirka 12 liter i minuten</option><option value="9">Snålspolande, cirka 9 liter i minuten</option><option value="6">Mycket snålt, cirka 6 liter i minuten</option></select></label></p>
+    <div id="duration" class="fields">
+      <label>Programmet tar, timmar<input class="text" id="durH" type="number" min="0" max="23" step="1"></label>
+      <label>och minuter<input class="text" id="durM" type="number" min="0" max="59" step="1"></label>
+    </div>
     <div id="cost" aria-live="polite"></div>
     <div id="habit" hidden>
       <div class="fields">
@@ -554,6 +558,8 @@ const TASKS = [
 ];
 let task = TASKS.find(t => t.id === store.get('task')) || TASKS[0];
 const kwhOf = t => parseFloat(store.get('kwh.' + t.id)) || t.kwh;
+const minutesOf = t => Number(store.get('min.' + t.id)) || t.hours * 60;
+const showDuration = () => { $('durH').value = Math.floor(minutesOf(task) / 60); $('durM').value = minutesOf(task) % 60; };
 
 // hela rörliga priset i kr/kWh, alltid med avgifter och moms
 function total(sek) {
@@ -562,9 +568,9 @@ function total(sek) {
 }
 const average = list => list.reduce((sum, p) => sum + p.sek, 0) / list.length;
 
-function bestStart(hours) {
+function bestStart(n) { // n = antal kvartar
   const list = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now());
-  const n = hours * 4, awake = $('awake').checked;
+  const awake = $('awake').checked;
   let best = null;
   for (let i = 0; i + n <= list.length; i++) {
     const part = list.slice(i, i + n), start = part[0].start, end = part[n - 1].end;
@@ -589,11 +595,13 @@ function renderHabit(perKwh) {
 function renderCost() {
   for (const b of $('tasks').children) b.setAttribute('aria-pressed', b.dataset.task === task.id);
   $('awake').parentElement.parentElement.hidden = task.id === 'dusch';
+  $('duration').hidden = task.id === 'dusch';
   $('flowRow').hidden = $('habit').hidden = task.id !== 'dusch';
-  const now = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now()).slice(0, task.hours * 4);
+  const quarters = Math.max(1, Math.ceil(minutesOf(task) / 15));
+  const now = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now()).slice(0, quarters);
   if (!currentSlot() || !now.length) { $('cost').textContent = 'Inget pris att räkna på just nu.'; return; }
   const money = sek => `${kr(total(sek) * kwhOf(task))} kr`;
-  const nowSek = average(now), best = task.id === 'dusch' ? null : bestStart(task.hours);
+  const nowSek = average(now), best = task.id === 'dusch' ? null : bestStart(quarters);
   let html = task.id === 'dusch' ? [5, 10, 20, 30, 60, 120].map(min => `<div class="row"><span>${min >= 60 ? min / 60 + (min === 60 ? ' timme' : ' timmar') : min + ' minuter'} i duschen</span><b>${kr(total(nowSek) * kwhOf(task) * min / 10 * $('flow').value / 12)} kr</b></div>`).join('') : `<div class="row"><span>Startar du ${task.what} nu</span><b>${money(nowSek)}</b></div>`;
   if (task.id === 'dusch') {
     html += '<p class="muted">Gäller om varmvattnet värms med el, inte fjärrvärme. Kortare dusch är det som sparar mest. Räknat på att vattnet värms från cirka 8 till 38 grader. En vanlig varmvattenberedare räcker inte en hel timme. Med värmepump blir det billigare. Själva vattnet kostar extra.</p>';
@@ -607,6 +615,10 @@ function renderCost() {
     html += saved < 0.25
       ? '<p class="verdict">Kör när det passar dig. Att vänta gör nästan ingen skillnad.</p>'
       : `<p class="verdict low">Du sparar ${kr(saved)} kr på att vänta.</p><p class="muted">Gör du det ${task.week} ${task.week === 1 ? 'gång' : 'gånger'} i veckan och skillnaden är lika stor varje gång, blir det runt ${Math.round(month)} kr i månaden.</p>`;
+  }
+  if (task.id !== 'dusch') {
+    const min = minutesOf(task);
+    html += `<p class="muted">Räknat på ${kwhOf(task).toLocaleString('sv-SE')} kWh och ${Math.floor(min / 60)} tim ${min % 60} min. Vet du att din maskin drar mer eller mindre? Ändra under ”Så har jag räknat”.</p>`;
   }
   $('cost').innerHTML = html;
   if (task.id === 'dusch') renderHabit(total(nowSek));
@@ -819,12 +831,18 @@ for (const t of TASKS) {
   b.type = 'button';
   b.dataset.task = t.id;
   b.textContent = t.name;
-  b.onclick = () => { task = t; store.set('task', t.id); $('kwh').value = kwhOf(t); renderCost(); };
+  b.onclick = () => { task = t; store.set('task', t.id); $('kwh').value = kwhOf(t); showDuration(); renderCost(); };
   $('tasks').append(b);
 }
 $('kwh').value = kwhOf(task);
 $('kwh').oninput = () => { store.set('kwh.' + task.id, $('kwh').value); renderCost(); };
 $('awake').onchange = renderCost;
+showDuration();
+for (const id of ['durH', 'durM']) $(id).oninput = () => {
+  const min = (parseInt($('durH').value, 10) || 0) * 60 + (parseInt($('durM').value, 10) || 0);
+  store.set('min.' + task.id, min > 0 ? min : '');
+  renderCost();
+};
 for (const [id, def] of [['mins', '15'], ['people', '1']]) {
   $(id).value = store.get(id, def);
   $(id).oninput = () => { store.set(id, $(id).value); renderCost(); };
