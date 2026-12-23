@@ -125,6 +125,7 @@
     <p class="muted">Välj vad du ska göra. Du behöver inte veta något om watt.</p>
     <div id="tasks" role="group" aria-label="Vad ska du göra?"></div>
     <p><label><input type="checkbox" id="awake" checked> Föreslå bara tider mellan 07 och 22</label></p>
+    <p id="flowRow" hidden><label>Ditt duschmunstycke<select class="text" id="flow"><option value="12">Vanligt, cirka 12 liter i minuten</option><option value="9">Snålspolande, cirka 9 liter i minuten</option><option value="6">Mycket snålt, cirka 6 liter i minuten</option></select></label></p>
     <div id="cost" aria-live="polite"></div>
     <p class="muted">Kör inte tvätt, tork eller disk när du sover eller är borta, på grund av brandrisken.</p>
     <details class="own">
@@ -569,13 +570,14 @@ function bestStart(hours) {
 function renderCost() {
   for (const b of $('tasks').children) b.setAttribute('aria-pressed', b.dataset.task === task.id);
   $('awake').parentElement.parentElement.hidden = task.id === 'dusch';
+  $('flowRow').hidden = task.id !== 'dusch';
   const now = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now()).slice(0, task.hours * 4);
   if (!currentSlot() || !now.length) { $('cost').textContent = 'Inget pris att räkna på just nu.'; return; }
   const money = sek => `${kr(total(sek) * kwhOf(task))} kr`;
   const nowSek = average(now), best = task.id === 'dusch' ? null : bestStart(task.hours);
-  let html = task.id === 'dusch' ? [5, 10, 20, 30, 60].map(min => `<div class="row"><span>${min === 60 ? '1 timme' : min + ' minuter'} i duschen</span><b>${kr(total(nowSek) * kwhOf(task) * min / 10)} kr</b></div>`).join('') : `<div class="row"><span>Startar du ${task.what} nu</span><b>${money(nowSek)}</b></div>`;
+  let html = task.id === 'dusch' ? [5, 10, 20, 30, 60, 120].map(min => `<div class="row"><span>${min >= 60 ? min / 60 + (min === 60 ? ' timme' : ' timmar') : min + ' minuter'} i duschen</span><b>${kr(total(nowSek) * kwhOf(task) * min / 10 * $('flow').value / 12)} kr</b></div>`).join('') : `<div class="row"><span>Startar du ${task.what} nu</span><b>${money(nowSek)}</b></div>`;
   if (task.id === 'dusch') {
-    html += '<p class="muted">Gäller om varmvattnet värms med el, inte fjärrvärme. Kortare dusch är det som sparar mest. En vanlig varmvattenberedare räcker inte en hel timme. Själva vattnet kostar extra.</p>';
+    html += '<p class="muted">Gäller om varmvattnet värms med el, inte fjärrvärme. Kortare dusch är det som sparar mest. Räknat på att vattnet värms från cirka 8 till 38 grader. En vanlig varmvattenberedare räcker inte en hel timme. Med värmepump blir det billigare. Själva vattnet kostar extra.</p>';
   } else if (!best) {
     html += '<p class="muted">Ingen ledig tid kvar att jämföra med. Morgondagens priser kommer efter kl. 13.</p>';
   } else {
@@ -803,6 +805,8 @@ for (const t of TASKS) {
 $('kwh').value = kwhOf(task);
 $('kwh').oninput = () => { store.set('kwh.' + task.id, $('kwh').value); renderCost(); };
 $('awake').onchange = renderCost;
+$('flow').value = store.get('flow', '12');
+$('flow').onchange = () => { store.set('flow', $('flow').value); renderCost(); };
 
 // enkel vy från start; valet sparas
 function showMore(open) {
