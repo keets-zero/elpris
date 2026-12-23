@@ -152,7 +152,7 @@ async function load() {
     if (!changed) { $('updated').textContent = `Senast hämtat ${clock(fetchedAt)}.`; return; }
   } catch (e) {
     if (id !== request) return;
-    $('error').textContent = 'Kunde inte hämta nya priser. Försöker igen om en minut.';
+    $('error').textContent = 'Kunde inte hämta nya priser. Försöker igen strax.';
     $('error').hidden = false;
   }
   render();
