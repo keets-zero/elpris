@@ -6,6 +6,12 @@
 <title>Elpriset nu – spotpris per kvart i Sverige</title>
 <meta name="description" content="Se elpriset just nu i SE1–SE4, dagens och morgondagens kvartspriser och när elen är billigast. Uppdateras automatiskt.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%234b4fd9'/></svg>">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Elpriset just nu">
+<meta property="og:description" content="Se priset i din kommun och när elen är billigast.">
+<meta property="og:url" content="https://keets-zero.github.io/elpris/">
+<meta property="og:image" content="https://keets-zero.github.io/elpris/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://www.elprisetjustnu.se" crossorigin>
 <style>
   :root{--bg:#eef2fb;--card:#fff;--text:#172033;--muted:#546079;--line:#e2e7f2;--low:#1f9d6b;--mid:#d18b12;--high:#e0524a;--accent:#4b4fd9;--shadow:0 10px 30px -12px rgba(40,50,100,.22);color-scheme:light dark}
@@ -51,6 +57,25 @@
   a{color:var(--accent)}
   footer{text-align:center}
   #error{color:var(--high);font-weight:600}
+  .search input{width:100%;font:inherit;font-size:1.05rem;padding:12px 16px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text)}
+  .search label{display:block;font-weight:700;margin-bottom:8px}
+  #placeInfo{margin:8px 0 0}
+  #placeInfo:empty{display:none}
+  #placeInfo button{margin:6px 8px 0 0}
+  #hours{list-style:none;margin:0;padding:0;min-height:408px}
+  #hours li{display:grid;grid-template-columns:7.5em 1fr 4em 4.5em;gap:10px;align-items:center;height:34px;font-variant-numeric:tabular-nums}
+  #hours i{display:block;height:12px;border-radius:99px;background:currentColor}
+  #hours b{text-align:right}
+  .low{color:var(--low)}.mid{color:var(--mid)}.high{color:var(--high)}
+  #hours span:first-child{color:var(--text)}
+  #hours li.day{display:block;font-weight:700;line-height:34px}
+  @media (max-width:600px){#hours li{grid-template-columns:3.6em 1fr 2.8em 4.2em;gap:8px}}
+  .hero.low,.hero.mid,.hero.high{color:#fff}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .actions button,.actions a{background:#4b4fd9;color:#fff;font-weight:600;border-radius:99px;padding:9px 18px;text-decoration:none;box-shadow:var(--shadow)}
+  .text{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+  #shareText{background:var(--bg);border-radius:14px;padding:12px;white-space:pre-line}
+  #shareStatus:empty,#alertStatus:empty{display:none}
   /* plats reserveras, så att sidan inte hoppar när priserna kommer */
   .hero{min-height:361px}
   #cheap{min-height:109px}
@@ -63,6 +88,12 @@
 <main>
   <h1>Elpriset just nu</h1>
   <p class="lead">Kolla läget innan du startar tvätten.</p>
+  <section class="search">
+    <label for="place">Var bor du? Sök din kommun</label>
+    <input id="place" type="search" list="places" placeholder="Till exempel Norrköping" autocomplete="off">
+    <datalist id="places"></datalist>
+    <p id="placeInfo" role="status"></p>
+  </section>
   <div class="zones" id="zones" role="group" aria-label="Välj elområde"></div>
   <p id="error" role="alert" hidden></p>
 
@@ -73,6 +104,35 @@
     <div class="progress" aria-hidden="true"><div id="bar"></div></div>
     <div id="next"></div>
     <div class="stats" id="stats"></div>
+  </section>
+
+  <section>
+    <h2>Dela priset</h2>
+    <label>Lägg till en egen rad (valfritt)
+      <input class="text" id="own" maxlength="140" placeholder="Bra pris nu, passa på att tvätta!"></label>
+    <p id="shareText">Hämtar priser…</p>
+    <div class="actions">
+      <button type="button" id="share">Dela</button>
+      <button type="button" id="copy">Kopiera</button>
+      <a id="sms" href="sms:">Sms</a>
+      <a id="mail" href="mailto:">E-post</a>
+    </div>
+    <p class="muted" id="shareStatus" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Aviseringar</h2>
+    <p><label><input type="checkbox" id="alerts"> Säg till när priset blir billigt</label></p>
+    <label>Eller när det går under (kr/kWh, valfritt)
+      <input class="text" id="limit" type="number" min="0" step="0.05" placeholder="Till exempel 0,50"></label>
+    <p class="muted">Gratis och utan konto. Fungerar så länge sidan är öppen, även i en flik i bakgrunden. På iPhone fungerar det oftast inte.</p>
+    <p class="muted" id="alertStatus" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Kommande timmar</h2>
+    <p class="muted">Snittpris per timme i kr/kWh.</p>
+    <ul id="hours"></ul>
   </section>
 
   <section>
@@ -105,6 +165,7 @@
   <footer class="muted">
     <p id="updated"></p>
     <p>Spotpriser för den aktuella kvarten, fastställda dagen innan. Morgondagens priser publiceras tidigast runt kl. 13.<br>
+    Kommunernas elområden enligt <a href="https://boio.se/el/elomrade" target="_blank" rel="noopener">boio.se</a>, efter SCB och Svenska kraftnät.<br>
     Elpriser tillhandahållna av <a href="https://www.elprisetjustnu.se" target="_blank" rel="noopener">Elpriset just nu.se</a>.</p>
   </footer>
 </main>
@@ -112,6 +173,17 @@
 <script>
 const ZONES = { SE1: 'SE1 Luleå', SE2: 'SE2 Sundsvall', SE3: 'SE3 Stockholm', SE4: 'SE4 Malmö' };
 const TZ = 'Europe/Stockholm';
+const KOMMUNER = {
+  'SE1': 'Arjeplog,Arvidsjaur,Boden,Gällivare,Haparanda,Jokkmokk,Kalix,Kiruna,Luleå,Pajala,Piteå,Älvsbyn,Överkalix,Övertorneå',
+  'SE2': 'Berg,Bjurholm,Bollnäs,Bräcke,Dorotea,Hudiksvall,Härjedalen,Härnösand,Kramfors,Krokom,Ljusdal,Lycksele,Nordanstig,Nordmaling,Ovanåker,Ragunda,Robertsfors,Sollefteå,Storuman,Strömsund,Sundsvall,Söderhamn,Timrå,Umeå,Vilhelmina,Vindeln,Vännäs,Ånge,Åre,Åsele,Örnsköldsvik,Östersund',
+  'SE3': 'Ale,Alingsås,Aneby,Arboga,Arvika,Askersund,Avesta,Bengtsfors,Bollebygd,Borlänge,Borås,Botkyrka,Boxholm,Dals-Ed,Danderyd,Degerfors,Eda,Ekerö,Eksjö,Enköping,Eskilstuna,Essunga,Fagersta,Falköping,Falun,Filipstad,Finspång,Flen,Forshaga,Färgelanda,Gagnef,Gnesta,Gotland,Grums,Grästorp,Gullspång,Göteborg,Götene,Habo,Hagfors,Hallsberg,Hallstahammar,Hammarö,Haninge,Heby,Hedemora,Herrljunga,Hjo,Huddinge,Håbo,Hällefors,Härryda,Järfälla,Jönköping,Karlsborg,Karlskoga,Karlstad,Katrineholm,Kil,Kinda,Knivsta,Kristinehamn,Kumla,Kungsbacka,Kungsör,Kungälv,Köping,Laxå,Lekeberg,Leksand,Lerum,Lidingö,Lidköping,Lilla Edet,Lindesberg,Linköping,Ljusnarsberg,Ludvika,Lysekil,Malung-Sälen,Mariestad,Mark,Mellerud,Mjölby,Mora,Motala,Mullsjö,Munkedal,Munkfors,Mölndal,Nacka,Nora,Norberg,Norrköping,Norrtälje,Nykvarn,Nyköping,Nynäshamn,Nässjö,Orsa,Orust,Oxelösund,Partille,Rättvik,Sala,Salem,Sigtuna,Skara,Skinnskatteberg,Skövde,Smedjebacken,Sollentuna,Solna,Sotenäs,Stenungsund,Stockholm,Storfors,Strängnäs,Strömstad,Sundbyberg,Sunne,Surahammar,Svenljunga,Säffle,Säter,Sävsjö,Söderköping,Södertälje,Tanum,Tibro,Tidaholm,Tierp,Tjörn,Torsby,Tranemo,Tranås,Trollhättan,Trosa,Tyresö,Täby,Töreboda,Uddevalla,Ulricehamn,Upplands Väsby,Upplands-Bro,Uppsala,Vadstena,Vaggeryd,Valdemarsvik,Vallentuna,Vansbro,Vara,Vaxholm,Vetlanda,Vimmerby,Vingåker,Vårgårda,Vänersborg,Värmdö,Västervik,Västerås,Ydre,Åmål,Årjäng,Åtvidaberg,Älvdalen,Älvkarleby,Öckerö,Ödeshög,Örebro,Österåker,Östhammar',
+  'SE4': 'Alvesta,Bjuv,Borgholm,Bromölla,Burlöv,Båstad,Emmaboda,Eslöv,Halmstad,Helsingborg,Hässleholm,Höganäs,Hörby,Höör,Kalmar,Karlshamn,Karlskrona,Klippan,Kristianstad,Kävlinge,Laholm,Landskrona,Lessebo,Ljungby,Lomma,Lund,Malmö,Markaryd,Mörbylånga,Nybro,Olofström,Osby,Perstorp,Ronneby,Simrishamn,Sjöbo,Skurup,Staffanstorp,Svalöv,Svedala,Sölvesborg,Tingsryd,Tomelilla,Torsås,Trelleborg,Vellinge,Växjö,Ystad,Åstorp,Älmhult,Ängelholm,Örkelljunga,Östra Göinge',
+  // gränsen går genom eller nära kommunen
+  'SE1/SE2': 'Malå,Norsjö,Skellefteå,Sorsele',
+  'SE2/SE3': 'Gävle,Hofors,Ockelbo,Sandviken',
+  'SE3/SE4': 'Falkenberg,Gislaved,Gnosjö,Hultsfred,Hylte,Högsby,Mönsterås,Oskarshamn,Uppvidinge,Varberg,Värnamo'
+};
+const PLACES = new Map(Object.entries(KOMMUNER).flatMap(([z, names]) => names.split(',').map(n => [n.toLowerCase(), { name: n, zones: z.split('/') }])));
 const $ = id => document.getElementById(id);
 const store = {
   get: (k, d) => { try { return localStorage.getItem('elpris.' + k) ?? d; } catch { return d; } },
@@ -139,17 +211,25 @@ async function fetchDay(key, z) {
   return (await res.json()).map(p => ({ start: Date.parse(p.time_start), end: Date.parse(p.time_end), sek: p.SEK_per_kWh }));
 }
 
+// morgondagens priser kommer tidigast kl. 13
+const tomorrowDue = () => Number(clock(Date.now()).slice(0, 2)) >= 13;
+
+// hämtar bara det som saknas: en dags priser ändras inte efter publiceringen
 async function load() {
   const id = ++request, z = zone, today = dayKey(new Date());
+  const have = data.day === today ? data : { today: [], tomorrow: [] };
   lastAttempt = Date.now();
   try {
-    const [a, b] = await Promise.all([fetchDay(today, z), fetchDay(tomorrowKey(today), z)]);
+    const [a, b] = await Promise.all([
+      have.today.length ? have.today : fetchDay(today, z),
+      have.tomorrow.length || !tomorrowDue() ? have.tomorrow : fetchDay(tomorrowKey(today), z)
+    ]);
     if (id !== request) return; // ett nyare val har gjorts
-    const changed = JSON.stringify([a, b, today]) !== JSON.stringify([data.today, data.tomorrow, data.day]);
+    const changed = a !== have.today || b.length !== have.tomorrow.length;
     data = { today: a, tomorrow: b, day: today };
-    fetchedAt = Date.now();
     $('error').hidden = true;
-    if (!changed) { $('updated').textContent = `Senast hämtat ${clock(fetchedAt)}.`; return; }
+    if (!changed) return;
+    fetchedAt = Date.now();
   } catch (e) {
     if (id !== request) return;
     $('error').textContent = 'Kunde inte hämta nya priser. Försöker igen strax.';
@@ -239,10 +319,87 @@ function renderNow() {
   document.title = `${kr(shown(slot.sek))} kr/kWh – Elpriset nu`;
 }
 
+// snitt per klocktimme från och med nu
+function renderHours() {
+  const groups = new Map();
+  for (const p of [...data.today, ...data.tomorrow]) {
+    if (p.end <= Date.now()) continue;
+    const key = dayKey(p.start) + ' ' + clock(p.start).slice(0, 2);
+    groups.set(key, [...(groups.get(key) || []), p]);
+  }
+  const rows = [...groups.values()].slice(0, 12).map(g => ({ start: g[0].start, sek: g.reduce((a, p) => a + p.sek, 0) / g.length }));
+  const max = Math.max(...rows.map(r => shown(r.sek)), 0.01);
+  $('hours').innerHTML = rows.map((r, i) => {
+    const [cls] = levelOf(r.sek), hour = Number(clock(r.start).slice(0, 2));
+    const word = { low: 'Billigt', mid: 'Normalt', high: 'Dyrt' }[cls];
+    const newDay = dayKey(r.start) !== data.day && (i === 0 || dayKey(rows[i - 1].start) === data.day);
+    return `${newDay ? '<li class="day">I morgon</li>' : ''}<li class="${cls}"><span>${String(hour).padStart(2, '0')}–${String((hour + 1) % 24).padStart(2, '0')}</span><i style="width:${Math.max(shown(r.sek) / max * 100, 2)}%"></i><b>${kr(shown(r.sek))}</b><span>${word}</span></li>`;
+  }).join('');
+}
+
+function shareMessage() {
+  const slot = currentSlot();
+  if (!slot) return '';
+  const word = { low: 'billigt', mid: 'normalt', high: 'dyrt' }[levelOf(slot.sek)[0]];
+  const fees = $('useFees').checked ? 'med avgifter och moms' : 'spotpris utan moms och avgifter';
+  const best = cheapest(1);
+  const lines = [$('own').value.trim(),
+    `Elpriset i ${zone} kl. ${clock(slot.start)}: ${kr(shown(slot.sek))} kr/kWh (${word}), ${fees}.`];
+  if (best) lines.push(`Billigaste timmen framöver: ${dayKey(best.start) === data.day ? 'i dag' : 'i morgon'} ${clock(best.start)}–${clock(best.end)}, ${kr(shown(best.avg))} kr/kWh.`);
+  return lines.filter(Boolean).join('\n');
+}
+
+const shareUrl = () => `${location.origin}${location.pathname}?omrade=${zone}`;
+
+function renderShare() {
+  const text = shareMessage();
+  $('shareText').textContent = text || 'Inget pris att dela just nu.';
+  const full = encodeURIComponent(`${text}\n${shareUrl()}`);
+  $('sms').href = `sms:?&body=${full}`;
+  $('mail').href = `mailto:?subject=${encodeURIComponent('Elpriset just nu')}&body=${full}`;
+}
+
+async function copyShare() {
+  try {
+    await navigator.clipboard.writeText(`${shareMessage()}\n${shareUrl()}`);
+    $('shareStatus').textContent = 'Kopierat. Klistra in var du vill.';
+  } catch {
+    $('shareStatus').textContent = 'Kunde inte kopiera. Markera texten och kopiera den själv.';
+  }
+}
+
+const isCheap = slot => {
+  const limit = parseFloat($('limit').value);
+  return limit > 0 ? shown(slot.sek) < limit : levelOf(slot.sek)[0] === 'low';
+};
+let wasCheap = null;
+
+async function notify(body) {
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    await reg.showNotification('Elpriset just nu', { body, tag: 'elpris' });
+  } catch {
+    $('alertStatus').textContent = 'Webbläsaren kunde inte visa aviseringen.';
+  }
+}
+
+// en avisering när priset går från inte billigt till billigt
+function checkAlert() {
+  const slot = currentSlot();
+  if (!$('alerts').checked || !slot) return;
+  const cheap = isCheap(slot);
+  if (cheap && wasCheap === false) notify(`Nu är det billigt i ${zone}: ${kr(shown(slot.sek))} kr/kWh.`);
+  wasCheap = cheap;
+}
+
 function render() {
   for (const b of $('zones').children) b.setAttribute('aria-pressed', b.dataset.zone === zone);
   shownSlot = currentSlot()?.start ?? null;
   renderNow();
+  renderHours();
+  renderShare();
+  checkAlert();
 
   const vals = data.today.map(p => shown(p.sek));
   $('stats').innerHTML = vals.length
@@ -263,7 +420,7 @@ function render() {
 
 // varje sekund: nedräkning, kvartsbyte och ny hämtning vid behov
 function tick() {
-  if (document.hidden) return;
+  if (document.hidden && !$('alerts').checked) return;
   if (data.day && data.day !== dayKey(new Date())) { // nytt dygn
     data = data.day && dayKey(new Date()) === tomorrowKey(data.day)
       ? { today: data.tomorrow, tomorrow: [], day: dayKey(new Date()) }
@@ -273,9 +430,51 @@ function tick() {
     return;
   }
   const failed = !$('error').hidden || !data.today.length;
-  if (Date.now() - lastAttempt > (failed ? 20e3 : 60e3)) load();
+  const waiting = !data.tomorrow.length && tomorrowDue();
+  if (Date.now() - lastAttempt > 60e3 && (failed || waiting)) load();
   if ((currentSlot()?.start ?? null) !== shownSlot) render();
   else renderNow();
+}
+
+function setZone(z) {
+  if (z === zone && data.day) return;
+  zone = z;
+  store.set('zone', z);
+  data = { today: [], tomorrow: [], day: '' };
+  wasCheap = null;
+  render();
+  load();
+}
+
+function choosePlace(text, complete) {
+  const query = text.trim().toLowerCase();
+  let hit = PLACES.get(query);
+  if (!hit && complete && query) {
+    const matches = [...PLACES.keys()].filter(k => k.startsWith(query));
+    if (matches.length === 1) hit = PLACES.get(matches[0]);
+  }
+  const info = $('placeInfo');
+  if (!hit) {
+    info.textContent = complete && query ? 'Hittar ingen sådan kommun. Skriv namnet på kommunen, eller välj elområde nedan.' : '';
+    return;
+  }
+  $('place').value = hit.name;
+  store.set('place', hit.name);
+  if (hit.zones.length === 1) {
+    info.textContent = `${hit.name} ligger i elområde ${hit.zones[0]}.`;
+    setZone(hit.zones[0]);
+    return;
+  }
+  info.textContent = `${hit.name} ligger vid gränsen mellan ${hit.zones.join(' och ')}. Elområdet står på din elfaktura, välj det här:`;
+  info.append(document.createElement('br'));
+  for (const z of hit.zones) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = ZONES[z];
+    b.onclick = () => setZone(z);
+    info.append(b);
+  }
+  if (!hit.zones.includes(zone)) setZone(hit.zones[0]);
 }
 
 for (const [z, name] of Object.entries(ZONES)) {
@@ -284,11 +483,10 @@ for (const [z, name] of Object.entries(ZONES)) {
   b.dataset.zone = z;
   b.textContent = name;
   b.onclick = () => {
-    zone = z;
-    store.set('zone', z);
-    data = { today: [], tomorrow: [], day: '' };
-    render();
-    load();
+    $('placeInfo').textContent = '';
+    $('place').value = '';
+    store.set('place', '');
+    setZone(z);
   };
   $('zones').append(b);
 }
@@ -305,6 +503,46 @@ for (const [chartId, readId] of [['chartToday', 'readToday'], ['chartTomorrow', 
   $(chartId).addEventListener('pointerdown', read);
 }
 let width = innerWidth;
+$('places').append(...[...PLACES.values()].map(p => p.name).sort((a, b) => a.localeCompare(b, 'sv')).map(n => new Option(n)));
+$('place').oninput = e => choosePlace(e.target.value, false);
+$('place').onchange = e => choosePlace(e.target.value, true);
+if (store.get('place')) choosePlace(store.get('place'), true);
+const linked = new URLSearchParams(location.search).get('omrade');
+if (ZONES[linked]) { // delad länk går före det sparade valet
+  zone = linked;
+  $('place').value = '';
+  $('placeInfo').textContent = '';
+}
+
+$('own').oninput = renderShare;
+$('copy').onclick = copyShare;
+$('share').onclick = async () => {
+  if (!navigator.share) return copyShare();
+  try { await navigator.share({ title: 'Elpriset just nu', text: shareMessage(), url: shareUrl() }); }
+  catch (e) { if (e.name !== 'AbortError') copyShare(); }
+};
+
+const canNotify = 'Notification' in window && 'serviceWorker' in navigator;
+$('limit').value = store.get('limit', '');
+$('limit').oninput = () => { store.set('limit', $('limit').value); wasCheap = null; checkAlert(); };
+$('alerts').checked = canNotify && store.get('alerts') === '1' && Notification.permission === 'granted';
+if (!canNotify) {
+  $('alerts').disabled = true;
+  $('alertStatus').textContent = 'Den här webbläsaren stöder inte aviseringar.';
+}
+$('alerts').onchange = async () => {
+  if ($('alerts').checked && await Notification.requestPermission() !== 'granted') {
+    $('alerts').checked = false;
+    $('alertStatus').textContent = 'Aviseringar är blockerade. Tillåt dem i webbläsarens inställningar.';
+  } else if ($('alerts').checked) {
+    $('alertStatus').textContent = '';
+    wasCheap = null;
+    checkAlert();
+    notify('Aviseringar är på. Låt sidan vara öppen.');
+  }
+  store.set('alerts', $('alerts').checked ? '1' : '0');
+};
+
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 load();
