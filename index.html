@@ -68,6 +68,7 @@
   #tasks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
   #tasks button{cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 14px}
   #tasks button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+  #habitResult .big{font-size:2rem;font-weight:700;color:var(--high);line-height:1.25;margin:14px 0 4px}
   #cost{min-height:190px}
   #cost .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dotted var(--line)}
   #cost .row b{font-size:1.35rem;white-space:nowrap}
@@ -127,6 +128,13 @@
     <p><label><input type="checkbox" id="awake" checked> Föreslå bara tider mellan 07 och 22</label></p>
     <p id="flowRow" hidden><label>Ditt duschmunstycke<select class="text" id="flow"><option value="12">Vanligt, cirka 12 liter i minuten</option><option value="9">Snålspolande, cirka 9 liter i minuten</option><option value="6">Mycket snålt, cirka 6 liter i minuten</option></select></label></p>
     <div id="cost" aria-live="polite"></div>
+    <div id="habit" hidden>
+      <div class="fields">
+        <label>Så många minuter duschar jag per dag<input class="text" id="mins" type="number" min="1" step="1"></label>
+        <label>Antal personer som duschar så<input class="text" id="people" type="number" min="1" step="1"></label>
+      </div>
+      <div id="habitResult" aria-live="polite"></div>
+    </div>
     <p class="muted">Kör inte tvätt, tork eller disk när du sover eller är borta, på grund av brandrisken.</p>
     <details class="own">
       <summary>Så har jag räknat</summary>
@@ -567,10 +575,21 @@ function bestStart(hours) {
   return best;
 }
 
+// vad duschvanan blir på en månad och ett år, med priset just nu
+function renderHabit(perKwh) {
+  const mins = parseFloat($('mins').value) || 0, people = parseFloat($('people').value) || 0;
+  const perMinute = kwhOf(task) / 10 * $('flow').value / 12 * perKwh;
+  const year = perMinute * mins * people * 365;
+  const whole = v => Math.round(v).toLocaleString('sv-SE');
+  $('habitResult').innerHTML = year > 0
+    ? `<p class="big">${whole(year)} kr om året</p><p><b>Ungefär ${whole(year / 12)} kr i månaden.</b> Halverar ni tiden sparar ni ${whole(year / 2)} kr om året. Varje minut mindre per person och dag är värd ${whole(perMinute * people * 365)} kr om året.</p><p class="muted">Räknat med elpriset just nu. Priset ändras, så se det som en fingervisning.</p>`
+    : '<p class="muted">Fyll i minuter och antal personer.</p>';
+}
+
 function renderCost() {
   for (const b of $('tasks').children) b.setAttribute('aria-pressed', b.dataset.task === task.id);
   $('awake').parentElement.parentElement.hidden = task.id === 'dusch';
-  $('flowRow').hidden = task.id !== 'dusch';
+  $('flowRow').hidden = $('habit').hidden = task.id !== 'dusch';
   const now = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now()).slice(0, task.hours * 4);
   if (!currentSlot() || !now.length) { $('cost').textContent = 'Inget pris att räkna på just nu.'; return; }
   const money = sek => `${kr(total(sek) * kwhOf(task))} kr`;
@@ -590,6 +609,7 @@ function renderCost() {
       : `<p class="verdict low">Du sparar ${kr(saved)} kr på att vänta.</p><p class="muted">Gör du det ${task.week} ${task.week === 1 ? 'gång' : 'gånger'} i veckan och skillnaden är lika stor varje gång, blir det runt ${Math.round(month)} kr i månaden.</p>`;
   }
   $('cost').innerHTML = html;
+  if (task.id === 'dusch') renderHabit(total(nowSek));
 }
 
 // snittet av spotpriset de senaste 30 dagarna, hämtas en gång per dag och område
@@ -805,6 +825,10 @@ for (const t of TASKS) {
 $('kwh').value = kwhOf(task);
 $('kwh').oninput = () => { store.set('kwh.' + task.id, $('kwh').value); renderCost(); };
 $('awake').onchange = renderCost;
+for (const [id, def] of [['mins', '15'], ['people', '1']]) {
+  $(id).value = store.get(id, def);
+  $(id).oninput = () => { store.set(id, $(id).value); renderCost(); };
+}
 $('flow').value = store.get('flow', '12');
 $('flow').onchange = () => { store.set('flow', $('flow').value); renderCost(); };
 
