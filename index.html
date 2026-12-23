@@ -62,12 +62,19 @@
   svg{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair}
   svg text{fill:var(--muted);font-size:12px}
   #chartToday{min-height:220px}
-  #hours{list-style:none;margin:8px 0 0;padding:0;min-height:442px}
-  #hours li{display:grid;grid-template-columns:4.5em 1fr 3em 4.5em;gap:12px;align-items:center;height:34px;font-variant-numeric:tabular-nums}
-  #hours li.day{display:block;font-weight:600;line-height:34px}
-  #hours span:first-child{color:var(--text)}
-  #hours i{display:block;height:5px;border-radius:3px;background:currentColor;opacity:.75}
-  #hours b{text-align:right;color:var(--text);font-weight:600}
+  #hours{overflow-x:auto;height:196px;margin-top:8px;cursor:grab;scrollbar-width:thin;overscroll-behavior-x:contain}
+  #hours svg{width:auto;max-width:none;cursor:inherit;touch-action:pan-x pan-y;user-select:none}
+  #hours .price{fill:var(--text);font-size:15px;font-weight:600}
+  #tasks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  #tasks button{cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 14px}
+  #tasks button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+  #cost{min-height:190px}
+  #cost .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dotted var(--line)}
+  #cost .row b{font-size:1.35rem;white-space:nowrap}
+  #cost .verdict{font-size:1.15rem;font-weight:600;margin:12px 0 4px}
+  #kwh{width:6em}
+  details.own{border-top:0;padding:0}
+  details.own summary{font-size:1rem}
   .tile{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding:10px 0;border-bottom:1px dotted var(--line)}
   .tile b{font-size:1.15rem;margin-left:auto}
   .tile span{flex-basis:100%}
@@ -105,6 +112,22 @@
   </section>
 
   <section>
+    <h2>Vad kostar det?</h2>
+    <p class="muted">Välj vad du ska göra. Du behöver inte veta något om watt.</p>
+    <div id="tasks" role="group" aria-label="Vad ska du göra?"></div>
+    <p><label><input type="checkbox" id="awake" checked> Föreslå bara tider mellan 07 och 22</label></p>
+    <div id="cost" aria-live="polite"></div>
+    <p class="muted">Kör inte tvätt, tork eller disk när du sover eller är borta, på grund av brandrisken.</p>
+    <details class="own">
+      <summary>Så har jag räknat</summary>
+      <p class="muted"><label>Förbrukning för valet, i kWh (dusch: per 10 minuter): <input class="text" id="kwh" type="number" min="0.1" step="0.1"></label></p>
+      <p class="muted">Siffrorna är ungefärliga. Har din maskin en EU-energimärkning står det ofta kWh per 100 körningar: dela med 100 och skriv in det ovan.</p>
+      <p class="muted">Priset är hela rörliga priset: spotpris, påslag, elnät, energiskatt och moms. Ändra avgifterna under ”Mitt ungefärliga pris” längre ner. Fasta månadsavgifter ingår inte.</p>
+      <p class="muted">Skillnaden mellan tider gäller dig som har timpris eller kvartspris. Med fast pris eller månadspris kostar det ungefär lika när du än kör.</p>
+    </details>
+  </section>
+
+  <section>
     <h2>Bäst att vänta till</h2>
     <p class="muted">Den billigaste sammanhängande stunden framöver.</p>
     <div class="tiles" id="cheap"></div>
@@ -124,8 +147,8 @@
 
   <section>
     <h2>Kommande timmar</h2>
-    <p class="muted">Snittpris per timme i kr/kWh.</p>
-    <ul id="hours"></ul>
+    <p class="muted">Svep åt sidan för att se längre fram. Kronor per kWh, snitt per timme.</p>
+    <div id="hours" tabindex="0" role="group" aria-label="Priset timme för timme"></div>
   </section>
 
   <section>
@@ -369,14 +392,28 @@ function renderHours() {
     const key = dayKey(p.start) + ' ' + clock(p.start).slice(0, 2);
     groups.set(key, [...(groups.get(key) || []), p]);
   }
-  const rows = [...groups.values()].slice(0, 12).map(g => ({ start: g[0].start, sek: g.reduce((a, p) => a + p.sek, 0) / g.length }));
-  const max = Math.max(...rows.map(r => shown(r.sek)), 0.01);
-  $('hours').innerHTML = rows.map((r, i) => {
-    const [cls] = levelOf(r.sek), hour = Number(clock(r.start).slice(0, 2));
-    const word = { low: 'Billigt', mid: 'Normalt', high: 'Dyrt' }[cls];
+  const rows = [...groups.values()].slice(0, 24).map(g => ({ start: g[0].start, sek: g.reduce((a, p) => a + p.sek, 0) / g.length }));
+  if (!rows.length) { $('hours').innerHTML = ''; return; }
+  const W = 62, vals = rows.map(r => shown(r.sek));
+  const max = Math.max(...vals), min = Math.min(...vals), span = max - min || 1;
+  const pts = vals.map((v, i) => [W * i + W / 2, 44 + (max - v) / span * 80]);
+  const line = smooth(pts), width = W * rows.length;
+  const marks = rows.map((r, i) => {
+    const [cls] = levelOf(r.sek), [x, y] = pts[i];
     const newDay = dayKey(r.start) !== data.day && (i === 0 || dayKey(rows[i - 1].start) === data.day);
-    return `${newDay ? '<li class="day">I morgon</li>' : ''}<li class="${cls}"><span>${String(hour).padStart(2, '0')}–${String((hour + 1) % 24).padStart(2, '0')}</span><i style="width:${Math.max(shown(r.sek) / max * 100, 2)}%"></i><b>${kr(shown(r.sek))}</b><span>${word}</span></li>`;
+    const label = i === 0 ? 'nu' : clock(r.start).slice(0, 2);
+    return `${newDay ? `<line x1="${x - W / 2}" x2="${x - W / 2}" y1="8" y2="180" stroke="var(--line)"/><text x="${x - W / 2 + 6}" y="178">i morgon</text>` : ''}
+      <circle cx="${x}" cy="${y}" r="5" fill="var(--${cls})" stroke="var(--bg)" stroke-width="2"/>
+      <text class="price" x="${x}" y="${y - 14}" text-anchor="middle">${kr(vals[i])}</text>
+      <text x="${x}" y="158" text-anchor="middle">${label}</text>`;
   }).join('');
+  const words = { low: 'billigt', mid: 'normalt', high: 'dyrt' };
+  const spoken = rows.map((r, i) => `kl. ${clock(r.start).slice(0, 2)} ${kr(vals[i])}, ${words[levelOf(r.sek)[0]]}`).join('. ');
+  const left = $('hours').scrollLeft;
+  $('hours').innerHTML = `<svg width="${width}" height="184" viewBox="0 0 ${width} 184" role="img" aria-label="${spoken}">
+    <path d="${line}L${pts.at(-1)[0]} 138L${pts[0][0]} 138Z" fill="var(--muted)" opacity=".08"/>
+    <path d="${line}" fill="none" stroke="var(--muted)" stroke-width="2" opacity=".55"/>${marks}</svg>`;
+  $('hours').scrollLeft = left;
 }
 
 function shareMessage() {
@@ -435,11 +472,69 @@ function checkAlert() {
   wasCheap = cheap;
 }
 
+// ungefärlig förbrukning och hur länge det brukar ta
+const TASKS = [
+  { id: 'tvatt', name: 'Tvätt 40°', what: 'en tvätt', kwh: 0.8, hours: 2, week: 3 },
+  { id: 'tvatt60', name: 'Tvätt 60°', what: 'en 60-graderstvätt', kwh: 1.3, hours: 2, week: 2 },
+  { id: 'disk', name: 'Diskmaskin', what: 'en disk', kwh: 1, hours: 3, week: 4 },
+  { id: 'tork', name: 'Torktumlare', what: 'en torkning', kwh: 2.5, hours: 2, week: 2 },
+  { id: 'dusch', name: 'Dusch', what: 'en dusch (elvärmt vatten)', kwh: 4, hours: 1, week: 7 },
+  { id: 'ugn', name: 'Ugn 1 timme', what: 'en timme i ugnen', kwh: 1, hours: 1, week: 3 },
+  { id: 'bil', name: 'Elbil 20 mil', what: 'laddning för 20 mil (laddbox 11 kW)', kwh: 40, hours: 4, week: 1 }
+];
+let task = TASKS.find(t => t.id === store.get('task')) || TASKS[0];
+const kwhOf = t => parseFloat(store.get('kwh.' + t.id)) || t.kwh;
+
+// hela rörliga priset i kr/kWh, alltid med avgifter och moms
+function total(sek) {
+  const ore = ['markup', 'grid', 'tax'].reduce((sum, id) => sum + (parseFloat($(id).value) || 0), 0);
+  return (sek + ore / 100) * 1.25;
+}
+const average = list => list.reduce((sum, p) => sum + p.sek, 0) / list.length;
+
+function bestStart(hours) {
+  const list = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now());
+  const n = hours * 4, awake = $('awake').checked;
+  let best = null;
+  for (let i = 0; i + n <= list.length; i++) {
+    const part = list.slice(i, i + n), start = part[0].start, end = part[n - 1].end;
+    if (awake && (clock(start) < '07:00' || clock(end - 1) >= '22:00' || dayKey(start) !== dayKey(end - 1))) continue;
+    const avg = average(part);
+    if (!best || avg < best.avg) best = { avg, start, end };
+  }
+  return best;
+}
+
+function renderCost() {
+  for (const b of $('tasks').children) b.setAttribute('aria-pressed', b.dataset.task === task.id);
+  $('awake').parentElement.parentElement.hidden = task.id === 'dusch';
+  const now = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now()).slice(0, task.hours * 4);
+  if (!currentSlot() || !now.length) { $('cost').textContent = 'Inget pris att räkna på just nu.'; return; }
+  const money = sek => `${kr(total(sek) * kwhOf(task))} kr`;
+  const nowSek = average(now), best = task.id === 'dusch' ? null : bestStart(task.hours);
+  let html = task.id === 'dusch' ? [5, 10, 20, 30, 60].map(min => `<div class="row"><span>${min === 60 ? '1 timme' : min + ' minuter'} i duschen</span><b>${kr(total(nowSek) * kwhOf(task) * min / 10)} kr</b></div>`).join('') : `<div class="row"><span>Startar du ${task.what} nu</span><b>${money(nowSek)}</b></div>`;
+  if (task.id === 'dusch') {
+    html += '<p class="muted">Gäller om varmvattnet värms med el, inte fjärrvärme. Kortare dusch är det som sparar mest. En vanlig varmvattenberedare räcker inte en hel timme. Själva vattnet kostar extra.</p>';
+  } else if (!best) {
+    html += '<p class="muted">Ingen ledig tid kvar att jämföra med. Morgondagens priser kommer efter kl. 13.</p>';
+  } else {
+    const day = dayKey(best.start) === data.day ? 'i dag' : 'i morgon';
+    const saved = (total(nowSek) - total(best.avg)) * kwhOf(task);
+    const month = saved * task.week * 52 / 12;
+    html += `<div class="row"><span>Väntar du till ${day} kl. ${clock(best.start)}</span><b>${money(best.avg)}</b></div>`;
+    html += saved < 0.25
+      ? '<p class="verdict">Kör när det passar dig. Att vänta gör nästan ingen skillnad.</p>'
+      : `<p class="verdict low">Du sparar ${kr(saved)} kr på att vänta.</p><p class="muted">Gör du det ${task.week} ${task.week === 1 ? 'gång' : 'gånger'} i veckan och skillnaden är lika stor varje gång, blir det runt ${Math.round(month)} kr i månaden.</p>`;
+  }
+  $('cost').innerHTML = html;
+}
+
 function render() {
   for (const b of $('zones').children) b.setAttribute('aria-pressed', b.dataset.zone === zone);
   shownSlot = currentSlot()?.start ?? null;
   renderNow();
   renderHours();
+  renderCost();
   renderShare();
   checkAlert();
 
@@ -542,6 +637,10 @@ $('useFees').onchange = () => { store.set('fees', $('useFees').checked ? '1' : '
 for (const [id, chartId, readId] of [['today', 'chartToday', 'readToday'], ['tomorrow', 'chartTomorrow', 'readTomorrow']]) {
   for (const type of ['pointermove', 'pointerdown']) $(chartId).addEventListener(type, e => probe(e, id, readId));
 }
+let drag = null;
+$('hours').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') drag = { x: e.clientX, left: $('hours').scrollLeft }; });
+addEventListener('pointermove', e => { if (drag) $('hours').scrollLeft = drag.left - (e.clientX - drag.x); });
+addEventListener('pointerup', () => { drag = null; });
 let width = innerWidth;
 $('places').append(...[...PLACES.values()].map(p => p.name).sort((a, b) => a.localeCompare(b, 'sv')).map(n => new Option(n)));
 $('place').oninput = e => choosePlace(e.target.value, false);
@@ -582,6 +681,18 @@ $('alerts').onchange = async () => {
   }
   store.set('alerts', $('alerts').checked ? '1' : '0');
 };
+
+for (const t of TASKS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.task = t.id;
+  b.textContent = t.name;
+  b.onclick = () => { task = t; store.set('task', t.id); $('kwh').value = kwhOf(t); renderCost(); };
+  $('tasks').append(b);
+}
+$('kwh').value = kwhOf(task);
+$('kwh').oninput = () => { store.set('kwh.' + task.id, $('kwh').value); renderCost(); };
+$('awake').onchange = renderCost;
 
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
 // hämtar om allt, inte bara det som saknas
