@@ -14,83 +14,75 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://www.elprisetjustnu.se" crossorigin>
 <style>
-  :root{--bg:#eef2fb;--card:#fff;--text:#172033;--muted:#546079;--line:#e2e7f2;--low:#1f9d6b;--mid:#d18b12;--high:#e0524a;--accent:#4b4fd9;--shadow:0 10px 30px -12px rgba(40,50,100,.22);color-scheme:light dark}
-  @media (prefers-color-scheme:dark){:root{--bg:#0d1120;--card:#171d31;--text:#edf1fb;--muted:#a7b2cc;--line:#2a3350;--low:#45cf94;--mid:#f2bb4d;--high:#ff7d74;--accent:#9da2ff;--shadow:0 12px 32px -14px rgba(0,0,0,.7)}}
+  :root{--bg:#f7f3ea;--paper:#fffdf8;--text:#26231d;--muted:#6b6457;--line:#ddd5c3;--low:#2f6b45;--mid:#95600c;--high:#a8402f;color-scheme:light dark}
+  @media (prefers-color-scheme:dark){:root{--bg:#191713;--paper:#221f1a;--text:#eee8da;--muted:#aca391;--line:#3b362c;--low:#85c69a;--mid:#e0ad58;--high:#e98a75}}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;color:var(--text);font:16px/1.55 ui-rounded,"Segoe UI Variable Text",system-ui,sans-serif;background:radial-gradient(900px 500px at 10% -10%,rgba(122,108,255,.22),transparent 70%),radial-gradient(800px 500px at 100% 0,rgba(45,196,170,.18),transparent 70%),var(--bg)}
-  main{max-width:860px;margin:0 auto;padding:20px 16px 32px}
-  h1{font-size:1.7rem;letter-spacing:-.02em;margin:4px 0}
-  .lead{margin:0 0 14px;color:var(--muted)}
-  h2{font-size:1.15rem;margin:0 0 6px}
-  section,details{background:var(--card);border-radius:24px;padding:20px;margin:16px 0;box-shadow:var(--shadow);animation:in .5s ease both}
-  @keyframes in{from{opacity:0;transform:translateY(10px)}}
-  .zones{display:flex;gap:8px;flex-wrap:wrap}
-  button{font:inherit;padding:8px 16px;border:0;border-radius:99px;background:var(--card);color:var(--text);box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,background .2s}
-  button:hover{transform:translateY(-2px)}
-  button[aria-pressed=true]{background:#4b4fd9;color:#fff;font-weight:600}
-  .hero{color:#fff;text-align:center;padding:28px 20px;background:linear-gradient(135deg,#3f46a8,#2a2f75);transition:background .6s}
-  .hero.low{background:linear-gradient(135deg,#0c7a58,#0a5560)}
-  .hero.mid{background:linear-gradient(135deg,#9a5b00,#8a3d14)}
-  .hero.high{background:linear-gradient(135deg,#b3261e,#7d1d5a)}
-  #price{font-size:clamp(3.4rem,15vw,5.5rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
-  #price small{font-size:.3em;font-weight:600;letter-spacing:0}
-  #level{display:inline-block;font-weight:700;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 16px;margin:6px 0 14px}
-  #level:empty{display:none}
-  .progress{height:8px;max-width:360px;margin:0 auto 8px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
-  #bar{height:100%;width:0;background:#fff;border-radius:99px;transition:width 1s linear}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
-  .stats span{background:rgba(0,0,0,.2);border-radius:14px;padding:8px}
-  .stats b{display:block;font-size:1.25rem}
-  .muted{color:var(--muted);font-size:.92rem}
-  svg{width:100%;height:auto;display:block;touch-action:pan-y}
-  svg text{fill:var(--muted);font-size:12px}
-  svg rect{transition:opacity .15s}
-  svg rect:hover{opacity:1}
-  .readout{min-height:1.6em;margin:0 0 6px;font-weight:600}
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-  .tile{background:var(--bg);border-radius:18px;padding:14px}
-  .tile b{display:block;font-size:1.25rem}
-  summary{font-weight:700;font-size:1.15rem;cursor:pointer}
-  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
-  input[type=number]{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
-  input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;accent-color:#4b4fd9}
-  a{color:var(--accent)}
-  footer{text-align:center}
-  #error{color:var(--high);font-weight:600}
-  .search input{width:100%;font:inherit;font-size:1.05rem;padding:12px 16px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text)}
-  .search label{display:block;font-weight:700;margin-bottom:8px}
-  #placeInfo{margin:8px 0 0}
-  #placeInfo:empty{display:none}
-  #placeInfo button{margin:6px 8px 0 0}
-  #hours{list-style:none;margin:0;padding:0;min-height:408px}
-  #hours li{display:grid;grid-template-columns:7.5em 1fr 4em 4.5em;gap:10px;align-items:center;height:34px;font-variant-numeric:tabular-nums}
-  #hours i{display:block;height:12px;border-radius:99px;background:currentColor}
-  #hours b{text-align:right}
+  body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Segoe UI",-apple-system,Roboto,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:28px 20px 40px}
+  h1,h2,summary,#price{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+  h1{font-size:2.1rem;font-weight:600;line-height:1.2;margin:0}
+  h2{font-size:1.35rem;font-weight:600;margin:0 0 4px}
+  .lead{margin:4px 0 24px;color:var(--muted)}
+  section,details{border-top:1px solid var(--line);padding:26px 0;margin:0}
+  .muted{color:var(--muted);font-size:.93rem}
   .low{color:var(--low)}.mid{color:var(--mid)}.high{color:var(--high)}
-  #hours span:first-child{color:var(--text)}
-  #hours li.day{display:block;font-weight:700;line-height:34px}
-  @media (max-width:600px){#hours li{grid-template-columns:3.6em 1fr 2.8em 4.2em;gap:8px}}
-  .hero.low,.hero.mid,.hero.high{color:#fff}
+  a{color:inherit;text-underline-offset:3px}
+  .search{border-top:0;padding:0 0 12px}
+  .search label{display:block;font-weight:600;margin-bottom:6px}
+  input[type=search],input[type=number],.text{width:100%;font:inherit;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+  input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;accent-color:var(--low)}
+  #placeInfo{margin:8px 0 0}
+  #placeInfo:empty,#shareStatus:empty,#alertStatus:empty{display:none}
+  .zones{display:flex;gap:4px 18px;flex-wrap:wrap;margin-bottom:22px}
+  .zones button{font:inherit;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:4px 0;cursor:pointer}
+  .zones button[aria-pressed=true]{color:var(--text);border-color:var(--text);font-weight:600}
+  button{font:inherit}
+  #placeInfo button,.actions button,.actions a{display:inline-block;cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 16px;text-decoration:none}
+  #placeInfo button{margin:6px 8px 0 0}
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .actions button,.actions a{background:#4b4fd9;color:#fff;font-weight:600;border-radius:99px;padding:9px 18px;text-decoration:none;box-shadow:var(--shadow)}
-  .text{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
-  #shareText{background:var(--bg);border-radius:14px;padding:12px;white-space:pre-line}
-  #shareStatus:empty,#alertStatus:empty{display:none}
-  /* plats reserveras, så att sidan inte hoppar när priserna kommer */
-  .hero{min-height:361px}
-  #cheap{min-height:109px}
+  .actions #share{background:var(--text);border-color:var(--text);color:var(--bg)}
+  .hero{min-height:314px;padding-top:22px}
+  #period{color:var(--muted);font-size:.95rem}
+  #price{font-size:clamp(4rem,19vw,6.5rem);line-height:1.1;font-variant-numeric:lining-nums tabular-nums}
+  #price small{font-size:.24em;color:var(--muted);font-family:"Segoe UI",sans-serif}
+  .hero.low #price,.hero.low #level{color:var(--low)}
+  .hero.mid #price,.hero.mid #level{color:var(--mid)}
+  .hero.high #price,.hero.high #level{color:var(--high)}
+  #level{font-weight:600;font-size:1.15rem}
+  .progress{height:2px;background:var(--line);margin:16px 0 8px}
+  #bar{height:100%;width:0;background:var(--text);transition:width 1s linear}
+  .stats{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:10px;color:var(--muted)}
+  .stats b{color:var(--text);font-weight:600;margin-left:4px}
+  .readout{min-height:1.6em;margin:0 0 8px}
+  svg{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair}
+  svg text{fill:var(--muted);font-size:12px}
   #chartToday{min-height:220px}
-  @media (max-width:600px){#cheap{min-height:351px}}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  #hours{list-style:none;margin:8px 0 0;padding:0;min-height:442px}
+  #hours li{display:grid;grid-template-columns:4.5em 1fr 3em 4.5em;gap:12px;align-items:center;height:34px;font-variant-numeric:tabular-nums}
+  #hours li.day{display:block;font-weight:600;line-height:34px}
+  #hours span:first-child{color:var(--text)}
+  #hours i{display:block;height:5px;border-radius:3px;background:currentColor;opacity:.75}
+  #hours b{text-align:right;color:var(--text);font-weight:600}
+  .tile{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding:10px 0;border-bottom:1px dotted var(--line)}
+  .tile b{font-size:1.15rem;margin-left:auto}
+  .tile span{flex-basis:100%}
+  #cheap{min-height:223px}
+  #shareText{border-left:3px solid var(--line);padding:2px 0 2px 14px;white-space:pre-line}
+  summary{font-size:1.35rem;font-weight:600;cursor:pointer}
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+  footer{border-top:1px solid var(--line);padding-top:8px}
+  #error{color:var(--high);font-weight:600}
+  .hero.low,.hero.mid,.hero.high{color:var(--text)}
+  @media (max-width:600px){.hero{min-height:325px}.zones{gap:4px 14px;font-size:.93rem}}
 </style>
 </head>
 <body>
 <main>
   <h1>Elpriset just nu</h1>
-  <p class="lead">Kolla läget innan du startar tvätten.</p>
+  <p class="lead">Vad kostar elen där du bor, och när lönar det sig att köra tvätten?</p>
   <section class="search">
-    <label for="place">Var bor du? Sök din kommun</label>
-    <input id="place" type="search" list="places" placeholder="Till exempel Norrköping" autocomplete="off">
+    <label for="place">Var bor du?</label>
+    <input id="place" type="search" list="places" placeholder="Skriv din kommun, till exempel Norrköping" autocomplete="off">
     <datalist id="places"></datalist>
     <p id="placeInfo" role="status"></p>
   </section>
@@ -104,6 +96,30 @@
     <div class="progress" aria-hidden="true"><div id="bar"></div></div>
     <div id="next"></div>
     <div class="stats" id="stats"></div>
+  </section>
+
+  <section>
+    <h2>Bäst att vänta till</h2>
+    <p class="muted">Den billigaste sammanhängande stunden framöver.</p>
+    <div class="tiles" id="cheap"></div>
+  </section>
+
+  <section>
+    <h2>I dag</h2>
+    <p class="readout muted" id="readToday">Dra fingret eller muspekaren över kurvan.</p>
+    <div id="chartToday"></div>
+  </section>
+
+  <section>
+    <h2>I morgon</h2>
+    <p class="readout muted" id="readTomorrow"></p>
+    <div id="chartTomorrow" class="muted"></div>
+  </section>
+
+  <section>
+    <h2>Kommande timmar</h2>
+    <p class="muted">Snittpris per timme i kr/kWh.</p>
+    <ul id="hours"></ul>
   </section>
 
   <section>
@@ -127,28 +143,6 @@
       <input class="text" id="limit" type="number" min="0" step="0.05" placeholder="Till exempel 0,50"></label>
     <p class="muted">Gratis och utan konto. Fungerar så länge sidan är öppen, även i en flik i bakgrunden. På iPhone fungerar det oftast inte.</p>
     <p class="muted" id="alertStatus" role="status"></p>
-  </section>
-
-  <section>
-    <h2>Kommande timmar</h2>
-    <p class="muted">Snittpris per timme i kr/kWh.</p>
-    <ul id="hours"></ul>
-  </section>
-
-  <section>
-    <h2>Billigaste tiden framöver</h2>
-    <div class="tiles" id="cheap"></div>
-  </section>
-
-  <section>
-    <h2>I dag</h2>
-    <p class="readout muted" id="readToday">Peka på en stapel för att se priset.</p>
-    <div id="chartToday"></div>
-  </section>
-  <section>
-    <h2>I morgon</h2>
-    <p class="readout muted" id="readTomorrow"></p>
-    <div id="chartTomorrow" class="muted"></div>
   </section>
 
   <details>
@@ -249,37 +243,69 @@ const kr = v => v.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFra
 // jämför med dagens övriga kvartar, på rent spotpris
 function levelOf(sek) {
   const all = data.today.map(p => p.sek).sort((a, b) => a - b);
-  if (sek <= all[Math.floor(all.length / 3)]) return ['low', 'Billigt jämfört med resten av dagen'];
-  if (sek >= all[Math.floor(all.length * 2 / 3)]) return ['high', 'Dyrt jämfört med resten av dagen'];
-  return ['mid', 'Normalt för i dag'];
+  if (sek <= all[Math.floor(all.length / 3)]) return ['low', 'Billigt just nu, jämfört med resten av dagen'];
+  if (sek >= all[Math.floor(all.length * 2 / 3)]) return ['high', 'Dyrt just nu. Vänta om du kan.'];
+  return ['mid', 'Ungefär som vanligt i dag'];
 }
 
 const currentSlot = () => data.today.find(p => Date.now() >= p.start && Date.now() < p.end);
 
+// mjuk linje genom varje kvartspris, utan att skjuta över värdena
+function smooth(pts) {
+  const slope = pts.slice(1).map((p, i) => (p[1] - pts[i][1]) / (p[0] - pts[i][0]));
+  const m = pts.map((p, i) => {
+    const a = slope[i - 1] ?? slope[i], b = slope[i] ?? slope[i - 1];
+    return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+  });
+  return pts.slice(1).reduce((d, p, i) => {
+    const q = pts[i], h = (p[0] - q[0]) / 3;
+    return d + `C${(q[0] + h).toFixed(1)} ${(q[1] + m[i] * h).toFixed(1)} ${(p[0] - h).toFixed(1)} ${(p[1] - m[i + 1] * h).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  }, `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`);
+}
+
+const geometry = {};
 function chart(list, markNow) {
-  // ritas i sektionens verkliga bredd, så att texten inte krymper på mobil
-  const W = $('chartToday').clientWidth || 820, H = 220, L = 40, B = 22, T = 8;
+  const id = markNow ? 'today' : 'tomorrow';
+  const W = $('chartToday').clientWidth || 680, H = 220, L = 36, B = 22, T = 10;
   const vals = list.map(p => shown(p.sek));
   const max = Math.max(...vals, 0.1), min = Math.min(...vals, 0);
   const y = v => T + (max - v) / (max - min) * (H - T - B);
   const step = (W - L) / list.length;
-  const bars = list.map((p, i) => {
-    const v = vals[i], now = markNow && Date.now() >= p.start && Date.now() < p.end;
-    const color = `var(--${levelOfList(p.sek, list)})`;
-    return `<rect rx="2" x="${(L + i * step).toFixed(1)}" y="${Math.min(y(v), y(0)).toFixed(1)}" width="${Math.max(step - 1, 1).toFixed(1)}" height="${Math.max(Math.abs(y(v) - y(0)), 1).toFixed(1)}" fill="${color}" opacity="${now || !markNow ? 1 : .55}"${now ? ' stroke="var(--text)" stroke-width="2"' : ''}><title>${clock(p.start)}–${clock(p.end)}: ${kr(v)} kr/kWh</title></rect>`;
-  }).join('');
+  const pts = vals.map((v, i) => [L + (i + .5) * step, y(v)]);
+  geometry[id] = { L, step, pts };
+  const line = smooth(pts);
+  // färgen följer prisnivån uppifrån och ner
+  const sorted = [...vals].sort((a, b) => a - b);
+  const at = v => Math.min(1, Math.max(0, (max - v) / (max - min))).toFixed(3);
+  const high = at(sorted[Math.floor(sorted.length * 2 / 3)]), low = at(sorted[Math.floor(sorted.length / 3)]);
+  const stops = [[0, 'high'], [high, 'high'], [(+high + +low) / 2, 'mid'], [low, 'low'], [1, 'low']]
+    .map(([o, c]) => `<stop offset="${o}" style="stop-color:var(--${c})"/>`).join('');
   const grid = [max, (max + min) / 2, min].map(v =>
-    `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v) + 4}">${kr(v)}</text>`).join('');
+    `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="0" y="${y(v) + 4}">${kr(v)}</text>`).join('');
   const hours = list.map((p, i) => ({ t: clock(p.start), i }))
     .filter(h => h.t.endsWith(':00') && Number(h.t.slice(0, 2)) % 4 === 0)
-    .map(h => `<text x="${L + h.i * step}" y="${H - 5}">${h.t.slice(0, 2)}</text>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kvartspriser, lägst ${kr(Math.min(...vals))} och högst ${kr(Math.max(...vals))} kronor per kilowattimme">${grid}${bars}${hours}</svg>`;
+    .map(h => `<text x="${L + h.i * step}" y="${H - 4}">${h.t.slice(0, 2)}</text>`).join('');
+  const i = markNow ? list.findIndex(p => Date.now() >= p.start && Date.now() < p.end) : -1;
+  const now = i < 0 ? '' : `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="6" fill="var(--text)" stroke="var(--bg)" stroke-width="3"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Priskurva, lägst ${kr(Math.min(...vals))} och högst ${kr(Math.max(...vals))} kronor per kilowattimme">
+    <defs><linearGradient id="g-${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(max)}" y2="${y(min)}">${stops}</linearGradient></defs>
+    ${grid}<path d="${line}L${pts.at(-1)[0]} ${y(min)}L${pts[0][0]} ${y(min)}Z" fill="url(#g-${id})" opacity=".16"/>
+    <path d="${line}" fill="none" stroke="url(#g-${id})" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${now}<circle class="probe" r="5" fill="none" stroke="var(--text)" stroke-width="2" visibility="hidden"/>${hours}</svg>`;
 }
 
-function levelOfList(sek, list) {
-  const all = list.map(p => p.sek).sort((a, b) => a - b);
-  if (sek <= all[Math.floor(all.length / 3)]) return 'low';
-  return sek >= all[Math.floor(all.length * 2 / 3)] ? 'high' : 'mid';
+// visar priset där man pekar
+function probe(event, id, readId) {
+  const svg = event.currentTarget.querySelector('svg'), g = geometry[id], list = data[id];
+  if (!svg || !g || !list.length) return;
+  const box = svg.getBoundingClientRect();
+  const x = (event.clientX - box.left) * svg.viewBox.baseVal.width / box.width;
+  const i = Math.min(list.length - 1, Math.max(0, Math.floor((x - g.L) / g.step)));
+  const dot = svg.querySelector('.probe');
+  dot.setAttribute('cx', g.pts[i][0]);
+  dot.setAttribute('cy', g.pts[i][1]);
+  dot.setAttribute('visibility', 'visible');
+  $(readId).textContent = `${clock(list[i].start)}–${clock(list[i].end)}: ${kr(shown(list[i].sek))} kr/kWh`;
 }
 
 // billigaste sammanhängande perioden från och med nu
@@ -497,10 +523,8 @@ for (const [id, def] of [['markup', '8'], ['grid', '30'], ['tax', '36']]) {
 $('useFees').checked = store.get('fees') === '1';
 $('useFees').onchange = () => { store.set('fees', $('useFees').checked ? '1' : '0'); render(); };
 
-for (const [chartId, readId] of [['chartToday', 'readToday'], ['chartTomorrow', 'readTomorrow']]) {
-  const read = e => { const t = e.target.querySelector?.('title'); if (t) $(readId).textContent = t.textContent; };
-  $(chartId).addEventListener('pointerover', read);
-  $(chartId).addEventListener('pointerdown', read);
+for (const [id, chartId, readId] of [['today', 'chartToday', 'readToday'], ['tomorrow', 'chartTomorrow', 'readTomorrow']]) {
+  for (const type of ['pointermove', 'pointerdown']) $(chartId).addEventListener(type, e => probe(e, id, readId));
 }
 let width = innerWidth;
 $('places').append(...[...PLACES.values()].map(p => p.name).sort((a, b) => a.localeCompare(b, 'sv')).map(n => new Option(n)));
