@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elpriset nu – spotpris per kvart i Sverige</title>
+<meta name="description" content="Se elpriset just nu i SE1–SE4, dagens och morgondagens kvartspriser och när elen är billigast. Uppdateras automatiskt.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>⚡</text></svg>">
+<style>
+  :root{--bg:#eef2fb;--card:#fff;--text:#172033;--muted:#546079;--line:#e2e7f2;--low:#1f9d6b;--mid:#d18b12;--high:#e0524a;--accent:#4b4fd9;--shadow:0 10px 30px -12px rgba(40,50,100,.22);color-scheme:light dark}
+  @media (prefers-color-scheme:dark){:root{--bg:#0d1120;--card:#171d31;--text:#edf1fb;--muted:#a7b2cc;--line:#2a3350;--low:#45cf94;--mid:#f2bb4d;--high:#ff7d74;--accent:#9da2ff;--shadow:0 12px 32px -14px rgba(0,0,0,.7)}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--text);font:16px/1.55 ui-rounded,"Segoe UI Variable Text",system-ui,sans-serif;background:radial-gradient(900px 500px at 10% -10%,rgba(122,108,255,.22),transparent 70%),radial-gradient(800px 500px at 100% 0,rgba(45,196,170,.18),transparent 70%),var(--bg)}
+  main{max-width:860px;margin:0 auto;padding:20px 16px 32px}
+  h1{font-size:1.7rem;letter-spacing:-.02em;margin:4px 0}
+  .lead{margin:0 0 14px;color:var(--muted)}
+  h2{font-size:1.15rem;margin:0 0 6px}
+  section,details{background:var(--card);border-radius:24px;padding:20px;margin:16px 0;box-shadow:var(--shadow);animation:in .5s ease both}
+  @keyframes in{from{opacity:0;transform:translateY(10px)}}
+  .zones{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;padding:8px 16px;border:0;border-radius:99px;background:var(--card);color:var(--text);box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,background .2s}
+  button:hover{transform:translateY(-2px)}
+  button[aria-pressed=true]{background:#4b4fd9;color:#fff;font-weight:600}
+  .hero{color:#fff;text-align:center;padding:28px 20px;background:linear-gradient(135deg,#3f46a8,#2a2f75);transition:background .6s}
+  .hero.low{background:linear-gradient(135deg,#0c7a58,#0a5560)}
+  .hero.mid{background:linear-gradient(135deg,#9a5b00,#8a3d14)}
+  .hero.high{background:linear-gradient(135deg,#b3261e,#7d1d5a)}
+  #price{font-size:clamp(3.4rem,15vw,5.5rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  #price small{font-size:.3em;font-weight:600;letter-spacing:0}
+  #level{display:inline-block;font-weight:700;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 16px;margin:6px 0 14px}
+  #level:empty{display:none}
+  .progress{height:8px;max-width:360px;margin:0 auto 8px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+  #bar{height:100%;width:0;background:#fff;border-radius:99px;transition:width 1s linear}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+  .stats span{background:rgba(0,0,0,.2);border-radius:14px;padding:8px}
+  .stats b{display:block;font-size:1.25rem}
+  .muted{color:var(--muted);font-size:.92rem}
+  svg{width:100%;height:auto;display:block;touch-action:pan-y}
+  svg text{fill:var(--muted);font-size:12px}
+  svg rect{transition:opacity .15s}
+  svg rect:hover{opacity:1}
+  .readout{min-height:1.6em;margin:0 0 6px;font-weight:600}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .tile{background:var(--bg);border-radius:18px;padding:14px}
+  .tile b{display:block;font-size:1.25rem}
+  summary{font-weight:700;font-size:1.15rem;cursor:pointer}
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+  input[type=number]{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+  input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;accent-color:#4b4fd9}
+  a{color:var(--accent)}
+  footer{text-align:center}
+  #error{color:var(--high);font-weight:600}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>⚡ Elpriset just nu</h1>
+  <p class="lead">Kolla läget innan du startar tvätten.</p>
+  <div class="zones" id="zones" role="group" aria-label="Välj elområde"></div>
+  <p id="error" role="alert" hidden></p>
+
+  <section class="hero" id="hero">
+    <div id="period">Hämtar priser…</div>
+    <div id="price">–</div>
+    <div id="level"></div>
+    <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+    <div id="next"></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section>
+    <h2>Billigaste tiden framöver</h2>
+    <div class="tiles" id="cheap"></div>
+  </section>
+
+  <section>
+    <h2>I dag</h2>
+    <p class="readout muted" id="readToday">Peka på en stapel för att se priset.</p>
+    <div id="chartToday"></div>
+  </section>
+  <section>
+    <h2>I morgon</h2>
+    <p class="readout muted" id="readTomorrow"></p>
+    <div id="chartTomorrow" class="muted"></div>
+  </section>
+
+  <details>
+    <summary>🧮 Mitt ungefärliga pris</summary>
+    <p><label><input type="checkbox" id="useFees"> Räkna med avgifter och moms på hela sidan</label></p>
+    <div class="fields">
+      <label>Påslag från elhandlaren (öre/kWh)<input type="number" id="markup" min="0" step="0.1"></label>
+      <label>Överföringsavgift elnät (öre/kWh)<input type="number" id="grid" min="0" step="0.1"></label>
+      <label>Energiskatt (öre/kWh)<input type="number" id="tax" min="0" step="0.1"></label>
+    </div>
+    <p class="muted">Skriv in värdena utan moms, från din egen faktura. 25 % moms läggs på. Energiskatten är förifylld med 2026 års normalnivå (36 öre) och kan vara lägre i vissa norra kommuner. Fasta månadsavgifter ingår inte.</p>
+  </details>
+
+  <footer class="muted">
+    <p id="updated"></p>
+    <p>Spotpriser för den aktuella kvarten, fastställda dagen innan. Morgondagens priser publiceras tidigast runt kl. 13.<br>
+    Elpriser tillhandahållna av <a href="https://www.elprisetjustnu.se" target="_blank" rel="noopener">Elpriset just nu.se</a>.</p>
+  </footer>
+</main>
+
+<script>
+const ZONES = { SE1: 'SE1 Luleå', SE2: 'SE2 Sundsvall', SE3: 'SE3 Stockholm', SE4: 'SE4 Malmö' };
+const TZ = 'Europe/Stockholm';
+const $ = id => document.getElementById(id);
+const store = {
+  get: (k, d) => { try { return localStorage.getItem('elpris.' + k) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem('elpris.' + k, v); } catch {} }
+};
+
+let zone = ZONES[store.get('zone')] ? store.get('zone') : 'SE3';
+let data = { today: [], tomorrow: [], day: '' };
+let fetchedAt = null, lastAttempt = 0, shownSlot = null, request = 0;
+
+const dayKey = date => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(date); // ÅÅÅÅ-MM-DD
+const clock = ms => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(ms);
+
+function tomorrowKey(today) {
+  const d = new Date(today + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+async function fetchDay(key, z) {
+  const [y, m, d] = key.split('-');
+  const res = await fetch(`https://www.elprisetjustnu.se/api/v1/prices/${y}/${m}-${d}_${z}.json`, { cache: 'no-cache' });
+  if (res.status === 404) return []; // inte publicerat än
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return (await res.json()).map(p => ({ start: Date.parse(p.time_start), end: Date.parse(p.time_end), sek: p.SEK_per_kWh }));
+}
+
+async function load() {
+  const id = ++request, z = zone, today = dayKey(new Date());
+  lastAttempt = Date.now();
+  try {
+    const [a, b] = await Promise.all([fetchDay(today, z), fetchDay(tomorrowKey(today), z)]);
+    if (id !== request) return; // ett nyare val har gjorts
+    data = { today: a, tomorrow: b, day: today };
+    fetchedAt = Date.now();
+    $('error').hidden = true;
+  } catch (e) {
+    if (id !== request) return;
+    $('error').textContent = 'Kunde inte hämta nya priser. Försöker igen om en minut.';
+    $('error').hidden = false;
+  }
+  render();
+}
+
+// kr/kWh som ska visas
+function shown(sek) {
+  if (!$('useFees').checked) return sek;
+  const ore = ['markup', 'grid', 'tax'].reduce((s, id) => s + (parseFloat($(id).value) || 0), 0);
+  return (sek + ore / 100) * 1.25;
+}
+const kr = v => v.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// jämför med dagens övriga kvartar, på rent spotpris
+function levelOf(sek) {
+  const all = data.today.map(p => p.sek).sort((a, b) => a - b);
+  if (sek <= all[Math.floor(all.length / 3)]) return ['low', 'Billigt jämfört med resten av dagen'];
+  if (sek >= all[Math.floor(all.length * 2 / 3)]) return ['high', 'Dyrt jämfört med resten av dagen'];
+  return ['mid', 'Normalt för i dag'];
+}
+
+const currentSlot = () => data.today.find(p => Date.now() >= p.start && Date.now() < p.end);
+
+function chart(list, markNow) {
+  // ritas i sektionens verkliga bredd, så att texten inte krymper på mobil
+  const W = $('chartToday').clientWidth || 820, H = 220, L = 40, B = 22, T = 8;
+  const vals = list.map(p => shown(p.sek));
+  const max = Math.max(...vals, 0.1), min = Math.min(...vals, 0);
+  const y = v => T + (max - v) / (max - min) * (H - T - B);
+  const step = (W - L) / list.length;
+  const bars = list.map((p, i) => {
+    const v = vals[i], now = markNow && Date.now() >= p.start && Date.now() < p.end;
+    const color = `var(--${levelOfList(p.sek, list)})`;
+    return `<rect rx="2" x="${(L + i * step).toFixed(1)}" y="${Math.min(y(v), y(0)).toFixed(1)}" width="${Math.max(step - 1, 1).toFixed(1)}" height="${Math.max(Math.abs(y(v) - y(0)), 1).toFixed(1)}" fill="${color}" opacity="${now || !markNow ? 1 : .55}"${now ? ' stroke="var(--text)" stroke-width="2"' : ''}><title>${clock(p.start)}–${clock(p.end)}: ${kr(v)} kr/kWh</title></rect>`;
+  }).join('');
+  const grid = [max, (max + min) / 2, min].map(v =>
+    `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v) + 4}">${kr(v)}</text>`).join('');
+  const hours = list.map((p, i) => ({ t: clock(p.start), i }))
+    .filter(h => h.t.endsWith(':00') && Number(h.t.slice(0, 2)) % 4 === 0)
+    .map(h => `<text x="${L + h.i * step}" y="${H - 5}">${h.t.slice(0, 2)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kvartspriser, lägst ${kr(Math.min(...vals))} och högst ${kr(Math.max(...vals))} kronor per kilowattimme">${grid}${bars}${hours}</svg>`;
+}
+
+function levelOfList(sek, list) {
+  const all = list.map(p => p.sek).sort((a, b) => a - b);
+  if (sek <= all[Math.floor(all.length / 3)]) return 'low';
+  return sek >= all[Math.floor(all.length * 2 / 3)] ? 'high' : 'mid';
+}
+
+// billigaste sammanhängande perioden från och med nu
+function cheapest(hours) {
+  const list = [...data.today, ...data.tomorrow].filter(p => p.end > Date.now());
+  const n = hours * 4;
+  let best = null;
+  for (let i = 0; i + n <= list.length; i++) {
+    const avg = list.slice(i, i + n).reduce((s, p) => s + p.sek, 0) / n;
+    if (!best || avg < best.avg) best = { avg, start: list[i].start, end: list[i + n - 1].end };
+  }
+  return best;
+}
+
+function renderNow() {
+  const slot = currentSlot();
+  if (!slot) {
+    $('price').textContent = '–';
+    $('period').textContent = 'Inget pris för den här kvarten ännu.';
+    $('level').textContent = '';
+    $('next').textContent = '';
+    $('hero').className = 'hero';
+    $('bar').style.width = '0';
+    return;
+  }
+  const [cls, text] = levelOf(slot.sek);
+  $('period').textContent = `${ZONES[zone]}, ${clock(slot.start)}–${clock(slot.end)}, ${$('useFees').checked ? 'med dina avgifter och moms' : 'spotpris utan moms och avgifter'}`;
+  $('price').innerHTML = `${kr(shown(slot.sek))} <small>kr/kWh</small>`;
+  $('hero').className = 'hero ' + cls;
+  $('bar').style.width = `${Math.min(100, (Date.now() - slot.start) / (slot.end - slot.start) * 100)}%`;
+  $('level').textContent = text;
+  const next = [...data.today, ...data.tomorrow].find(p => p.start >= slot.end);
+  const left = Math.max(0, Math.round((slot.end - Date.now()) / 1000));
+  $('next').textContent = next
+    ? `Nästa pris om ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}: ${kr(shown(next.sek))} kr/kWh`
+    : '';
+  document.title = `${kr(shown(slot.sek))} kr/kWh – Elpriset nu`;
+}
+
+function render() {
+  for (const b of $('zones').children) b.setAttribute('aria-pressed', b.dataset.zone === zone);
+  shownSlot = currentSlot()?.start ?? null;
+  renderNow();
+
+  const vals = data.today.map(p => shown(p.sek));
+  $('stats').innerHTML = vals.length
+    ? `<span>Lägst <b>${kr(Math.min(...vals))}</b></span><span>Snitt <b>${kr(vals.reduce((a, b) => a + b, 0) / vals.length)}</b></span><span>Högst <b>${kr(Math.max(...vals))}</b></span>`
+    : '';
+  $('chartToday').innerHTML = data.today.length ? chart(data.today, true) : '';
+  $('chartTomorrow').innerHTML = data.tomorrow.length ? chart(data.tomorrow, false) : 'Inte publicerat än. Visas automatiskt här.';
+
+  $('cheap').innerHTML = [1, 2, 3].map(h => {
+    const c = cheapest(h);
+    if (!c) return '';
+    const day = dayKey(c.start) === data.day ? 'i dag' : 'i morgon';
+    return `<div class="tile">${['🧺', '🍽️', '🚗'][h - 1]} ${h} ${h === 1 ? 'timme' : 'timmar'}<b>${clock(c.start)}–${clock(c.end)}</b><span class="muted">${day} · ${kr(shown(c.avg))} kr/kWh</span></div>`;
+  }).join('');
+
+  $('updated').textContent = fetchedAt ? `Senast hämtat ${clock(fetchedAt)}.` : '';
+}
+
+// varje sekund: nedräkning, kvartsbyte och ny hämtning vid behov
+function tick() {
+  if (data.day && data.day !== dayKey(new Date())) { // nytt dygn
+    data = data.day && dayKey(new Date()) === tomorrowKey(data.day)
+      ? { today: data.tomorrow, tomorrow: [], day: dayKey(new Date()) }
+      : { today: [], tomorrow: [], day: '' };
+    render();
+    load();
+    return;
+  }
+  const failed = !$('error').hidden || !data.today.length;
+  if (Date.now() - lastAttempt > (failed ? 60e3 : 10 * 60e3)) load();
+  if ((currentSlot()?.start ?? null) !== shownSlot) render();
+  else renderNow();
+}
+
+for (const [z, name] of Object.entries(ZONES)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.zone = z;
+  b.textContent = name;
+  b.onclick = () => {
+    zone = z;
+    store.set('zone', z);
+    data = { today: [], tomorrow: [], day: '' };
+    render();
+    load();
+  };
+  $('zones').append(b);
+}
+for (const [id, def] of [['markup', '8'], ['grid', '30'], ['tax', '36']]) {
+  $(id).value = store.get(id, def);
+  $(id).oninput = () => { store.set(id, $(id).value); render(); };
+}
+$('useFees').checked = store.get('fees') === '1';
+$('useFees').onchange = () => { store.set('fees', $('useFees').checked ? '1' : '0'); render(); };
+
+for (const [chartId, readId] of [['chartToday', 'readToday'], ['chartTomorrow', 'readTomorrow']]) {
+  const read = e => { const t = e.target.querySelector?.('title'); if (t) $(readId).textContent = t.textContent; };
+  $(chartId).addEventListener('pointerover', read);
+  $(chartId).addEventListener('pointerdown', read);
+}
+addEventListener('resize', render);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+load();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
