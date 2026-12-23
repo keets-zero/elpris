@@ -75,6 +75,8 @@
   #kwh{width:6em}
   details.own{border-top:0;padding:0}
   details.own summary{font-size:1rem}
+  .toggle{border-top:1px solid var(--line);padding-top:22px}
+  #more{width:100%;cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 16px;font-weight:600}
   .tile{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding:10px 0;border-bottom:1px dotted var(--line)}
   .tile b{font-size:1.15rem;margin-left:auto}
   .tile span{flex-basis:100%}
@@ -122,7 +124,7 @@
       <summary>Så har jag räknat</summary>
       <p class="muted"><label>Förbrukning för valet, i kWh (dusch: per 10 minuter): <input class="text" id="kwh" type="number" min="0.1" step="0.1"></label></p>
       <p class="muted">Siffrorna är ungefärliga. Har din maskin en EU-energimärkning står det ofta kWh per 100 körningar: dela med 100 och skriv in det ovan.</p>
-      <p class="muted">Priset är hela rörliga priset: spotpris, påslag, elnät, energiskatt och moms. Ändra avgifterna under ”Mitt ungefärliga pris” längre ner. Fasta månadsavgifter ingår inte.</p>
+      <p class="muted">Priset är hela rörliga priset: spotpris, påslag, elnät, energiskatt och moms. Ändra avgifterna under ”Visa mer” och ”Mitt ungefärliga pris”. Fasta månadsavgifter ingår inte.</p>
       <p class="muted">Skillnaden mellan tider gäller dig som har timpris eller kvartspris. Med fast pris eller månadspris kostar det ungefär lika när du än kör.</p>
     </details>
   </section>
@@ -133,6 +135,22 @@
     <div class="tiles" id="cheap"></div>
   </section>
 
+  <section>
+    <h2>Dela priset</h2>
+    <label>Lägg till en egen rad (valfritt)
+      <input class="text" id="own" maxlength="140" placeholder="Bra pris nu, passa på att tvätta!"></label>
+    <p id="shareText">Hämtar priser…</p>
+    <div class="actions">
+      <button type="button" id="share">Dela</button>
+      <button type="button" id="copy">Kopiera</button>
+      <a id="sms" href="sms:">Sms</a>
+      <a id="mail" href="mailto:">E-post</a>
+    </div>
+    <p class="muted" id="shareStatus" role="status"></p>
+  </section>
+
+  <p class="toggle"><button type="button" id="more" aria-expanded="false" aria-controls="advanced">Visa mer: kurvor, avgifter och aviseringar</button></p>
+  <div id="advanced" hidden>
   <section>
     <h2>I dag</h2>
     <p class="readout muted" id="readToday">Dra fingret eller muspekaren över kurvan.</p>
@@ -151,29 +169,6 @@
     <div id="hours" tabindex="0" role="group" aria-label="Priset timme för timme"></div>
   </section>
 
-  <section>
-    <h2>Dela priset</h2>
-    <label>Lägg till en egen rad (valfritt)
-      <input class="text" id="own" maxlength="140" placeholder="Bra pris nu, passa på att tvätta!"></label>
-    <p id="shareText">Hämtar priser…</p>
-    <div class="actions">
-      <button type="button" id="share">Dela</button>
-      <button type="button" id="copy">Kopiera</button>
-      <a id="sms" href="sms:">Sms</a>
-      <a id="mail" href="mailto:">E-post</a>
-    </div>
-    <p class="muted" id="shareStatus" role="status"></p>
-  </section>
-
-  <section>
-    <h2>Aviseringar</h2>
-    <p><label><input type="checkbox" id="alerts"> Säg till när priset blir billigt</label></p>
-    <label>Eller när det går under (kr/kWh, valfritt)
-      <input class="text" id="limit" type="number" min="0" step="0.05" placeholder="Till exempel 0,50"></label>
-    <p class="muted">Gratis och utan konto. Fungerar så länge sidan är öppen, även i en flik i bakgrunden. På iPhone fungerar det oftast inte.</p>
-    <p class="muted" id="alertStatus" role="status"></p>
-  </section>
-
   <details>
     <summary>Mitt ungefärliga pris</summary>
     <p><label><input type="checkbox" id="useFees"> Räkna med avgifter och moms på hela sidan</label></p>
@@ -184,6 +179,17 @@
     </div>
     <p class="muted">Skriv in värdena utan moms, från din egen faktura. 25 % moms läggs på. Energiskatten är förifylld med 2026 års normalnivå (36 öre) och kan vara lägre i vissa norra kommuner. Fasta månadsavgifter ingår inte.</p>
   </details>
+
+  <section>
+    <h2>Aviseringar</h2>
+    <p><label><input type="checkbox" id="alerts"> Säg till när priset blir billigt</label></p>
+    <label>Eller när det går under (kr/kWh, valfritt)
+      <input class="text" id="limit" type="number" min="0" step="0.05" placeholder="Till exempel 0,50"></label>
+    <p class="muted">Gratis och utan konto. Fungerar så länge sidan är öppen, även i en flik i bakgrunden. På iPhone fungerar det oftast inte.</p>
+    <p class="muted" id="alertStatus" role="status"></p>
+  </section>
+
+  </div>
 
   <section>
     <p><button type="button" id="refresh">Uppdatera priserna</button></p>
@@ -693,6 +699,20 @@ for (const t of TASKS) {
 $('kwh').value = kwhOf(task);
 $('kwh').oninput = () => { store.set('kwh.' + task.id, $('kwh').value); renderCost(); };
 $('awake').onchange = renderCost;
+
+// enkel vy från start; valet sparas
+function showMore(open) {
+  $('advanced').hidden = !open;
+  $('more').setAttribute('aria-expanded', open);
+  $('more').textContent = open ? 'Visa mindre' : 'Visa mer: kurvor, avgifter och aviseringar';
+  if (open) render(); // kurvorna behöver sin bredd
+}
+$('more').onclick = () => {
+  const open = $('advanced').hidden;
+  store.set('more', open ? '1' : '0');
+  showMore(open);
+};
+showMore(store.get('more') === '1');
 
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
 // hämtar om allt, inte bara det som saknas
