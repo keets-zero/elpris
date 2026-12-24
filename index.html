@@ -76,7 +76,12 @@
   #kwh{width:6em}
   details.own{border-top:0;padding:0}
   details.own summary{font-size:1rem}
-  .toggle{border-top:1px solid var(--line);padding-top:22px}
+  #tabs{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:2px;background:var(--bg);border-bottom:1px solid var(--line);margin:0}
+  #tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:13px 2px 10px;margin:0;font-size:.95rem;white-space:nowrap;cursor:pointer}
+  #tabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--low);font-weight:600}
+  .panel>:first-child{border-top:0}
+  #home>summary{list-style:none;pointer-events:none;font-size:1.35rem}
+  #home>summary::-webkit-details-marker{display:none}
   #more{width:100%;cursor:pointer;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 16px;font-weight:600}
   select.text{width:100%}
   #home .fields label{align-self:end}
@@ -136,6 +141,15 @@
     <div class="stats" id="stats"></div>
   </section>
 
+  <nav id="tabs" aria-label="Delar av sidan">
+    <button type="button" data-tab="kostnad" aria-pressed="true">Kostnad</button>
+    <button type="button" data-tab="tid" aria-pressed="false">Bästa tid</button>
+    <button type="button" data-tab="priser" aria-pressed="false">Priser</button>
+    <button type="button" data-tab="hem" aria-pressed="false">Mitt hem</button>
+    <button type="button" data-tab="mer" aria-pressed="false">Mer</button>
+  </nav>
+
+  <div class="panel" data-tab="kostnad">
   <section>
     <h2>Vad kostar det?</h2>
     <p class="muted">Välj vad du ska göra. Du behöver inte veta något om watt.</p>
@@ -159,11 +173,13 @@
       <summary>Så har jag räknat</summary>
       <p class="muted"><label>Förbrukning för valet, i kWh (dusch: per 10 minuter): <input class="text" id="kwh" type="number" min="0.1" step="0.1"></label></p>
       <p class="muted">Siffrorna är ungefärliga. Har din maskin en EU-energimärkning står det ofta kWh per 100 körningar: dela med 100 och skriv in det ovan.</p>
-      <p class="muted">Priset är hela rörliga priset: spotpris, påslag, elnät, energiskatt och moms. Ändra avgifterna under ”Visa mer” och ”Mitt ungefärliga pris”. Fasta månadsavgifter ingår inte.</p>
+      <p class="muted">Priset är hela rörliga priset: spotpris, påslag, elnät, energiskatt och moms. Ändra avgifterna under fliken ”Priser” och ”Mitt ungefärliga pris”. Fasta månadsavgifter ingår inte.</p>
       <p class="muted">Skillnaden mellan tider gäller dig som har timpris eller kvartspris. Med fast pris eller månadspris kostar det ungefär lika när du än kör.</p>
     </details>
   </section>
+  </div>
 
+  <div class="panel" data-tab="tid" hidden>
   <section>
     <h2>Bäst att vänta till</h2>
     <p class="muted">Den billigaste sammanhängande stunden framöver.</p>
@@ -177,74 +193,9 @@
     <p id="swing"></p>
     <p class="muted"><b>Så brukar det svänga:</b> morgon och tidig kväll är ofta dyrast, när många lagar mat och använder el samtidigt. Natten är ofta billigare. Blåsiga dagar och helger brukar ge lägre pris, kalla och vindstilla vinterdagar högre. Det stämmer inte varje dag, så titta på siffrorna ovan.</p>
   </section>
+  </div>
 
-  <details id="home">
-    <summary>Mitt hem: vad blir det i månaden?</summary>
-    <p class="muted">Det du fyller i sparas bara i din egen webbläsare.</p>
-    <div id="homes" class="actions" role="group" aria-label="Typ av bostad"></div>
-    <div class="fields">
-      <label>El per år (kWh, står på fakturan)<input class="text" id="year" type="number" min="0" step="100"></label>
-      <label>Mitt avtal<select class="text" id="contract">
-        <option value="hour">Timpris eller kvartspris</option>
-        <option value="month">Rörligt månadspris</option>
-        <option value="fixed">Fast pris</option>
-      </select></label>
-      <label>Fasta avgifter (kr i månaden, valfritt)<input class="text" id="monthly" type="number" min="0" step="10"></label>
-      <label>Fast pris att jämföra med (öre/kWh med moms, valfritt)<input class="text" id="offer" type="number" min="0" step="1"></label>
-    </div>
-    <div id="homeResult" aria-live="polite"></div>
-  </details>
-
-  <section>
-    <h2>Dela priset</h2>
-    <label>Lägg till en egen rad (valfritt)
-      <input class="text" id="own" maxlength="140" placeholder="Bra pris nu, passa på att tvätta!"></label>
-    <p id="shareText">Hämtar priser…</p>
-    <div class="actions">
-      <button type="button" id="share">Dela</button>
-      <button type="button" id="copy">Kopiera</button>
-      <a id="sms" href="sms:">Sms</a>
-      <a id="mail" href="mailto:">E-post</a>
-    </div>
-    <p class="muted" id="shareStatus" role="status"></p>
-  </section>
-
-  <details id="help">
-    <summary>Så fungerar sidan</summary>
-
-    <h3>Priset högst upp</h3>
-    <p>Den blinkande pricken och klockan visar att sidan är igång. Priset byts en gång i kvarten, eftersom det är så det sätts. Det är börspriset på el, så kallat spotpris, för just den här kvarten. Moms, skatt, elnät och elbolagets påslag ingår inte, om du inte har kryssat i att räkna med dem. ”Billigt”, ”normalt” och ”dyrt” jämför med resten av samma dag.</p>
-
-    <h3>Var du bor</h3>
-    <p>Sverige har fyra elområden med olika pris. Skriv din kommun så väljs rätt område. Ligger kommunen nära en gräns får du välja själv. Ditt område står på elfakturan.</p>
-
-    <h3>Vad kostar det?</h3>
-    <p>Här får du ett ungefärligt pris i kronor för tvätt, disk, dusch och annat. Avgifter, skatt och moms är med. Förbrukningen är typiska värden, så din maskin kan dra mer eller mindre.</p>
-
-    <h3>Bäst att vänta till</h3>
-    <p>Den billigaste stunden framöver, räknad på spotpriset. Den kan hamna mitt i natten. Kör inte tvätt, tork eller disk när du sover.</p>
-
-    <h3>När är det billigt och dyrt?</h3>
-    <p>Visar lägsta, högsta och snittpriset för natt, morgon, dag och kväll. Priset är inte fast under en period, det byts var 15:e minut.</p>
-
-    <h3>Mitt hem</h3>
-    <p>En grov uppskattning av vad elen kostar i månaden, räknad på de senaste 30 dagarnas priser. Din faktura kan bli både högre och lägre.</p>
-
-    <h3>Dela</h3>
-    <p>Skriv gärna en egen rad och skicka priset via sms, e-post eller en annan app.</p>
-
-    <h3>Visa mer</h3>
-    <p>Kurvor för i dag och i morgon, priset timme för timme, dina egna avgifter och aviseringar. Aviseringarna fungerar bara medan sidan är öppen.</p>
-
-    <h3>När uppdateras priserna?</h3>
-    <p>Visningen byter pris av sig själv varje kvart. Morgondagens priser kommer tidigast runt kl. 13. Knappen ”Uppdatera priserna” hämtar dem på nytt.</p>
-
-    <h3>Dina uppgifter</h3>
-    <p>Det finns inget konto. Det du fyller i sparas bara i din egen webbläsare. Priserna hämtas från Elpriset just nu.se, och som på alla webbplatser ser de som levererar sidan och priserna din IP-adress. Besöken räknas med Cloudflare Web Analytics, utan kakor, så att jag ser hur många som använder sidan. Det du fyller i skickas inte dit.</p>
-  </details>
-
-  <p class="toggle"><button type="button" id="more" aria-expanded="false" aria-controls="advanced">Visa mer: kurvor, avgifter och aviseringar</button></p>
-  <div id="advanced" hidden>
+  <div class="panel" data-tab="priser" hidden>
   <section>
     <h2>I dag</h2>
     <p class="readout muted" id="readToday">Dra fingret eller muspekaren över kurvan.</p>
@@ -273,6 +224,41 @@
     </div>
     <p class="muted">Skriv in värdena utan moms, från din egen faktura. 25 % moms läggs på. Energiskatten är förifylld med 2026 års normalnivå (36 öre) och kan vara lägre i vissa norra kommuner. Fasta månadsavgifter ingår inte.</p>
   </details>
+  </div>
+
+  <div class="panel" data-tab="hem" hidden>
+  <details id="home">
+    <summary>Mitt hem: vad blir det i månaden?</summary>
+    <p class="muted">Det du fyller i sparas bara i din egen webbläsare.</p>
+    <div id="homes" class="actions" role="group" aria-label="Typ av bostad"></div>
+    <div class="fields">
+      <label>El per år (kWh, står på fakturan)<input class="text" id="year" type="number" min="0" step="100"></label>
+      <label>Mitt avtal<select class="text" id="contract">
+        <option value="hour">Timpris eller kvartspris</option>
+        <option value="month">Rörligt månadspris</option>
+        <option value="fixed">Fast pris</option>
+      </select></label>
+      <label>Fasta avgifter (kr i månaden, valfritt)<input class="text" id="monthly" type="number" min="0" step="10"></label>
+      <label>Fast pris att jämföra med (öre/kWh med moms, valfritt)<input class="text" id="offer" type="number" min="0" step="1"></label>
+    </div>
+    <div id="homeResult" aria-live="polite"></div>
+  </details>
+  </div>
+
+  <div class="panel" data-tab="mer" hidden>
+  <section>
+    <h2>Dela priset</h2>
+    <label>Lägg till en egen rad (valfritt)
+      <input class="text" id="own" maxlength="140" placeholder="Bra pris nu, passa på att tvätta!"></label>
+    <p id="shareText">Hämtar priser…</p>
+    <div class="actions">
+      <button type="button" id="share">Dela</button>
+      <button type="button" id="copy">Kopiera</button>
+      <a id="sms" href="sms:">Sms</a>
+      <a id="mail" href="mailto:">E-post</a>
+    </div>
+    <p class="muted" id="shareStatus" role="status"></p>
+  </section>
 
   <section>
     <h2>Aviseringar</h2>
@@ -283,8 +269,6 @@
     <p class="muted" id="alertStatus" role="status"></p>
   </section>
 
-  </div>
-
   <section>
     <p><button type="button" id="refresh">Uppdatera priserna</button></p>
     <div id="app">
@@ -293,6 +277,41 @@
       <p><button type="button" id="install" hidden>Lägg till på startskärmen</button></p>
     </div>
   </section>
+
+  <details id="help">
+    <summary>Så fungerar sidan</summary>
+
+    <h3>Priset högst upp</h3>
+    <p>Den blinkande pricken och klockan visar att sidan är igång. Priset byts en gång i kvarten, eftersom det är så det sätts. Det är börspriset på el, så kallat spotpris, för just den här kvarten. Moms, skatt, elnät och elbolagets påslag ingår inte, om du inte har kryssat i att räkna med dem. ”Billigt”, ”normalt” och ”dyrt” jämför med resten av samma dag.</p>
+
+    <h3>Var du bor</h3>
+    <p>Sverige har fyra elområden med olika pris. Skriv din kommun så väljs rätt område. Ligger kommunen nära en gräns får du välja själv. Ditt område står på elfakturan.</p>
+
+    <h3>Vad kostar det?</h3>
+    <p>Här får du ett ungefärligt pris i kronor för tvätt, disk, dusch och annat. Avgifter, skatt och moms är med. Förbrukningen är typiska värden, så din maskin kan dra mer eller mindre.</p>
+
+    <h3>Bäst att vänta till</h3>
+    <p>Den billigaste stunden framöver, räknad på spotpriset. Den kan hamna mitt i natten. Kör inte tvätt, tork eller disk när du sover.</p>
+
+    <h3>När är det billigt och dyrt?</h3>
+    <p>Visar lägsta, högsta och snittpriset för natt, morgon, dag och kväll. Priset är inte fast under en period, det byts var 15:e minut.</p>
+
+    <h3>Mitt hem</h3>
+    <p>En grov uppskattning av vad elen kostar i månaden, räknad på de senaste 30 dagarnas priser. Din faktura kan bli både högre och lägre.</p>
+
+    <h3>Dela</h3>
+    <p>Skriv gärna en egen rad och skicka priset via sms, e-post eller en annan app.</p>
+
+    <h3>Flikarna</h3>
+    <p>”Kostnad” visar vad saker kostar, ”Bästa tid” när det lönar sig att vänta, ”Priser” kurvorna och dina egna avgifter, ”Mitt hem” en månadsuppskattning och ”Mer” delning, aviseringar och den här hjälpen. Aviseringarna fungerar bara medan sidan är öppen.</p>
+
+    <h3>När uppdateras priserna?</h3>
+    <p>Visningen byter pris av sig själv varje kvart. Morgondagens priser kommer tidigast runt kl. 13. Knappen ”Uppdatera priserna” hämtar dem på nytt.</p>
+
+    <h3>Dina uppgifter</h3>
+    <p>Det finns inget konto. Det du fyller i sparas bara i din egen webbläsare. Priserna hämtas från Elpriset just nu.se, och som på alla webbplatser ser de som levererar sidan och priserna din IP-adress. Besöken räknas med Cloudflare Web Analytics, utan kakor, så att jag ser hur många som använder sidan. Det du fyller i skickas inte dit.</p>
+  </details>
+  </div>
 
   <footer class="muted">
     <p id="updated"></p>
@@ -650,7 +669,9 @@ function renderCost() {
     const saved = (total(nowSek) - total(best.avg)) * kwhOf(task);
     const month = saved * task.week * 52 / 12;
     html += `<div class="row"><span>Väntar du till ${day} kl. ${clock(best.start)}</span><b>${money(best.avg)}</b></div>`;
-    html += saved < 0.25
+    html += saved <= -0.25
+      ? '<p class="verdict low">Det är billigare att starta nu än att vänta.</p>'
+      : saved < 0.25
       ? '<p class="verdict">Kör när det passar dig. Att vänta gör nästan ingen skillnad.</p>'
       : `<p class="verdict low">Du sparar ${kr(saved)} kr på att vänta.</p><p class="muted">Gör du det ${task.week} ${task.week === 1 ? 'gång' : 'gånger'} i veckan och skillnaden är lika stor varje gång, blir det runt ${Math.round(month)} kr i månaden.</p>`;
   }
@@ -915,19 +936,20 @@ for (const [id, def] of [['mins', '15'], ['people', '1']]) {
 $('flow').value = store.get('flow', '12');
 $('flow').onchange = () => { store.set('flow', $('flow').value); renderCost(); };
 
-// enkel vy från start; valet sparas
-function showMore(open) {
-  $('advanced').hidden = !open;
-  $('more').setAttribute('aria-expanded', open);
-  $('more').textContent = open ? 'Visa mindre' : 'Visa mer: kurvor, avgifter och aviseringar';
-  if (open) render(); // kurvorna behöver sin bredd
+// en del av sidan i taget; valet sparas
+function showTab(name) {
+  if (!document.querySelector(`.panel[data-tab="${name}"]`)) name = 'kostnad';
+  for (const p of document.querySelectorAll('.panel')) p.hidden = p.dataset.tab !== name;
+  for (const t of $('tabs').children) t.setAttribute('aria-pressed', t.dataset.tab === name);
+  if (name === 'hem') $('home').open = true; // hämtar månadssnittet först när fliken öppnas
+  if (name === 'priser') render(); // kurvorna behöver sin bredd
 }
-$('more').onclick = () => {
-  const open = $('advanced').hidden;
-  store.set('more', open ? '1' : '0');
-  showMore(open);
+for (const t of $('tabs').children) t.onclick = () => {
+  store.set('tab', t.dataset.tab);
+  showTab(t.dataset.tab);
+  const top = $('tabs').offsetTop;
+  if (scrollY > top) scrollTo(0, top);
 };
-showMore(store.get('more') === '1');
 
 for (const [name, kwh] of [['Lägenhet', 2500], ['Radhus', 8000], ['Villa', 16000]]) {
   const b = document.createElement('button');
@@ -944,7 +966,7 @@ for (const id of ['year', 'contract', 'monthly', 'offer']) {
 for (const id of ['markup', 'grid', 'tax']) $(id).addEventListener('input', renderHome);
 $('home').ontoggle = renderHome;
 
-$('helpLink').onclick = () => { $('help').open = true; };
+$('helpLink').onclick = () => { showTab('mer'); $('help').open = true; };
 
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
 // hämtar om allt, inte bara det som saknas
@@ -972,6 +994,7 @@ $('install').onclick = async () => {
   $('install').hidden = true;
 };
 addEventListener('appinstalled', () => { $('app').hidden = true; });
+showTab(store.get('tab', 'kostnad'));
 load();
 setInterval(tick, 1000);
 </script>
