@@ -240,7 +240,7 @@
     <p>Visningen byter pris av sig själv varje kvart. Morgondagens priser kommer tidigast runt kl. 13. Knappen ”Uppdatera priserna” hämtar dem på nytt.</p>
 
     <h3>Dina uppgifter</h3>
-    <p>Det finns inget konto. Det du fyller i sparas bara i din egen webbläsare. Priserna hämtas från Elpriset just nu.se, och som på alla webbplatser ser de som levererar sidan och priserna din IP-adress.</p>
+    <p>Det finns inget konto. Det du fyller i sparas bara i din egen webbläsare. Priserna hämtas från Elpriset just nu.se, och som på alla webbplatser ser de som levererar sidan och priserna din IP-adress. Besöken räknas med Cloudflare Web Analytics, utan kakor, så att jag ser hur många som använder sidan. Det du fyller i skickas inte dit.</p>
   </details>
 
   <p class="toggle"><button type="button" id="more" aria-expanded="false" aria-controls="advanced">Visa mer: kurvor, avgifter och aviseringar</button></p>
@@ -975,5 +975,6 @@ addEventListener('appinstalled', () => { $('app').hidden = true; });
 load();
 setInterval(tick, 1000);
 </script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9fd37343a1be468e9e4aa0cc327c3353"}'></script>
 </body>
 </html>
