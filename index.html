@@ -282,7 +282,7 @@
     <summary>Så fungerar sidan</summary>
 
     <h3>Priset högst upp</h3>
-    <p>Den blinkande pricken och klockan visar att sidan är igång. Priset byts en gång i kvarten, eftersom det är så det sätts. Det är börspriset på el, så kallat spotpris, för just den här kvarten. Moms, skatt, elnät och elbolagets påslag ingår inte, om du inte har kryssat i att räkna med dem. ”Billigt”, ”normalt” och ”dyrt” jämför med resten av samma dag.</p>
+    <p>Den blinkande pricken och klockan visar att sidan är igång. Priset byts en gång i kvarten, eftersom det är så det sätts. Det är börspriset på el, så kallat spotpris, för just den här kvarten. Moms, skatt, elnät och elbolagets påslag ingår inte, om du inte har kryssat i att räkna med dem. ”Billigt”, ”normalt” och ”dyrt” jämför med resten av samma dag. Ett spotpris under 0,50 kr räknas alltid som lågt, och ett över 1,50 kr kallas aldrig billigt.</p>
 
     <h3>Var du bor</h3>
     <p>Sverige har fyra elområden med olika pris. Skriv din kommun så väljs rätt område. Ligger kommunen nära en gräns får du välja själv. Ditt område står på elfakturan.</p>
@@ -401,7 +401,12 @@ const kr = v => v.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFra
 // jämför med dagens övriga kvartar, på rent spotpris
 function levelOf(sek) {
   const all = data.today.map(p => p.sek).sort((a, b) => a - b);
-  if (sek <= all[Math.floor(all.length / 3)]) return ['low', 'Billigt just nu, jämfört med resten av dagen'];
+  const relLow = sek <= all[Math.floor(all.length / 3)];
+  // gränser i spotpris utan moms: ett lågt pris kallas aldrig dyrt, och ett högt aldrig billigt
+  if (sek < 0.5) return ['low', 'Lågt pris just nu'];
+  if (sek > 1.5 && relLow) return ['mid', 'Lägre än resten av dagen, men inte billigt'];
+  if (all[all.length - 1] - all[0] < 0.2) return ['mid', 'Nästan samma pris hela dagen'];
+  if (relLow) return ['low', 'Billigt just nu, jämfört med resten av dagen'];
   if (sek >= all[Math.floor(all.length * 2 / 3)]) return ['high', 'Dyrt just nu. Vänta om du kan.'];
   return ['mid', 'Ungefär som vanligt i dag'];
 }
