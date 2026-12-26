@@ -515,7 +515,7 @@ function renderNow() {
   const next = [...data.today, ...data.tomorrow].find(p => p.start >= slot.end);
   const left = Math.max(0, Math.round((slot.end - Date.now()) / 1000));
   $('next').textContent = next
-    ? `Nästa pris om ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}: ${kr(shown(next.sek))} kr/kWh`
+    ? `Nästa pris kommer om ${left >= 60 ? Math.floor(left / 60) + ' min ' : ''}${left % 60} s: ${kr(shown(next.sek))} kr/kWh`
     : '';
   document.title = `${kr(shown(slot.sek))} kr/kWh – Elpriset nu`;
 }
